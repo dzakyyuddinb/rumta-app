@@ -1,0 +1,14 @@
+kind: wasmer.io/App.v0
+# Ganti <username-wasmer> dengan username akun Wasmer kamu
+owner: <username-wasmer>
+name: rumta
+package: .
+capabilities:
+  database: mysql
+env:
+  APP_NAME: "Roudhatul Muta'alimin"
+  APP_ENV: "production"
+  APP_DEBUG: "false"
+  APP_TIMEZONE: "Asia/Jakarta"
+  LOG_CHANNEL: "stderr"
+  SESSION_DRIVER: "database"
