@@ -21,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
     {
         \Illuminate\Pagination\Paginator::useBootstrapFour();
 
-        if ($this->app->environment('production')) {
+        if (! $this->app->environment('local')) {
             \Illuminate\Support\Facades\URL::forceScheme('https');
         }
     }
