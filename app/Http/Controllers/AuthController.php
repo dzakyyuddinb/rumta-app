@@ -48,7 +48,8 @@ class AuthController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('santri.dashboard');
+        return redirect()->route('santri.formulir')
+            ->with('ok', 'Akun berhasil dibuat. Silakan lengkapi formulir pendaftaran santri.');
     }
 
     public function logout(Request $request)

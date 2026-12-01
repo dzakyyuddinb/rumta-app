@@ -1,0 +1,296 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Payment;
+use App\Models\Santri;
+use App\Models\Setting;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class RumtaFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function adminUser(): User
+    {
+        return User::where('email', 'admin@rumta.test')->firstOrFail();
+    }
+
+    public function test_santri_can_register_and_complete_profile_with_tahfidz(): void
+    {
+        $res = $this->post('/register', [
+            'name' => 'Ahmad Fauzan',
+            'email' => 'fauzan@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $res->assertRedirect(route('santri.formulir'));
+
+        $santri = Santri::firstOrFail();
+        $this->assertFalse($santri->isProfilLengkap());
+
+        $update = $this->put(route('santri.formulir.update'), [
+            'nama_lengkap' => 'Ahmad Fauzan Hakim',
+            'nama_panggilan' => 'Fauzan',
+            'jenis_kelamin' => 'L',
+            'tempat_lahir' => 'Bandung',
+            'tanggal_lahir' => '2016-05-10',
+            'pendidikan' => 'SD Kelas 4',
+            'alamat' => 'Jl. Melati No. 10, Bandung',
+            'nama_wali' => 'Budi Hakim',
+            'no_wa' => '081234567890',
+            'pekerjaan_wali' => 'Wiraswasta',
+            'program' => 'tahfidz',
+            'kemampuan_awal' => 'Juz 30',
+        ]);
+
+        $update->assertRedirect(route('santri.dashboard'));
+
+        $santri->refresh();
+        $this->assertTrue($santri->isProfilLengkap());
+        $this->assertSame('tahfidz', $santri->program);
+        $this->assertSame('6281234567890', $santri->waNumber());
+        $this->assertSame('Ahmad Fauzan Hakim', $santri->user->name);
+    }
+
+    public function test_settings_trial_lanjut_payment_tunai_and_struk_access(): void
+    {
+        $admin = $this->adminUser();
+        $santriUser = User::factory()->create(['role' => 'santri', 'name' => 'Aisyah']);
+        $santri = Santri::create([
+            'user_id' => $santriUser->id,
+            'nama_lengkap' => 'Aisyah Zahra',
+            'jenis_kelamin' => 'P',
+            'tempat_lahir' => 'Jakarta',
+            'tanggal_lahir' => '2017-01-15',
+            'alamat' => 'Jl. Mawar 5',
+            'nama_wali' => 'Siti Aminah',
+            'no_wa' => '081299988877',
+            'program' => 'iqro',
+        ]);
+
+        $otherUser = User::factory()->create(['role' => 'santri']);
+        Santri::create(['user_id' => $otherUser->id, 'nama_lengkap' => 'Santri Lain']);
+
+        // 1. Admin atur biaya & rekening
+        $this->actingAs($admin)
+            ->put(route('admin.settings.update'), [
+                'biaya_pendaftaran' => 150000,
+                'biaya_spp' => 50000,
+                'bank_nama' => 'BSI',
+                'bank_rekening' => '7123456789',
+                'bank_atas_nama' => "Yayasan Roudhatul Muta'alimin",
+                'wa_bendahara' => '081111222333',
+                'instruksi_pembayaran' => 'Transfer atau tunai ke guru.',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('150000', Setting::getValue('biaya_pendaftaran'));
+
+        // 2. Admin ubah ke trial (otomatis isi trial_mulai jika kosong)
+        $this->actingAs($admin)
+            ->patch(route('admin.santri.status', $santri), [
+                'status' => 'trial',
+                'trial_selesai' => today()->addDays(5)->toDateString(),
+                'catatan_guru' => 'Mulai percobaan 1 bulan.',
+            ])
+            ->assertRedirect();
+
+        $santri->refresh();
+        $this->assertSame('trial', $santri->status);
+        $this->assertNotNull($santri->trial_mulai);
+        $this->assertSame(5, $santri->trialDaysRemaining());
+
+        // Dashboard admin menampilkan pengingat masa percobaan
+        $this->actingAs($admin)
+            ->get(route('admin.santri.index'))
+            ->assertOk()
+            ->assertSee('Pengingat Masa Percobaan')
+            ->assertSee('Sisa 5 hari');
+
+        // 3. Admin ubah ke lanjut -> otomatis buat tagihan pendaftaran 150.000
+        $this->actingAs($admin)
+            ->patch(route('admin.santri.status', $santri), [
+                'status' => 'lanjut',
+                'catatan_guru' => 'Betah dan semangat.',
+            ])
+            ->assertRedirect();
+
+        $payment = $santri->payments()->where('jenis', Payment::JENIS_PENDAFTARAN)->firstOrFail();
+        $this->assertSame(150000, $payment->jumlah);
+        $this->assertSame('belum_bayar', $payment->status);
+
+        // Santri belum boleh buka struk sebelum lunas
+        $this->actingAs($santriUser)
+            ->get(route('santri.payments.struk', $payment))
+            ->assertForbidden();
+
+        // 4. Admin tandai lunas tunai -> terbit nomor struk
+        $this->actingAs($admin)
+            ->patch(route('admin.payments.tunai', $payment), ['catatan' => 'Tunai ke Ust. Ali'])
+            ->assertRedirect();
+
+        $payment->refresh();
+        $this->assertTrue($payment->isLunas());
+        $this->assertSame('tunai', $payment->metode);
+        $this->assertNotNull($payment->nomor_struk);
+
+        // Santri pemilik & admin bisa lihat struk; santri lain ditolak 403
+        $this->actingAs($santriUser)
+            ->get(route('santri.payments.struk', $payment))
+            ->assertOk()
+            ->assertSee('LUNAS')
+            ->assertSee($payment->nomor_struk)
+            ->assertSee('150.000');
+
+        $this->actingAs($admin)
+            ->get(route('admin.payments.struk', $payment))
+            ->assertOk()
+            ->assertSee($payment->nomor_struk);
+
+        $this->actingAs($otherUser)
+            ->get(route('santri.payments.struk', $payment))
+            ->assertForbidden();
+    }
+
+    public function test_spp_bulanan_transfer_reject_reupload_and_verify(): void
+    {
+        Storage::fake('public');
+
+        $admin = $this->adminUser();
+        $santriUser = User::factory()->create(['role' => 'santri', 'name' => 'Zaid']);
+        $santri = Santri::create([
+            'user_id' => $santriUser->id,
+            'nama_lengkap' => 'Zaid Abdullah',
+            'status' => 'lanjut',
+            'program' => 'alquran',
+        ]);
+
+        // Buat tagihan SPP bulanan
+        $this->actingAs($admin)
+            ->post(route('admin.santri.spp', $santri), [
+                'periode' => '2026-12',
+                'jumlah' => 50000,
+                'status_awal' => 'belum_bayar',
+            ])
+            ->assertRedirect();
+
+        // Duplikat periode yang sama ditolak
+        $this->actingAs($admin)
+            ->post(route('admin.santri.spp', $santri), [
+                'periode' => '2026-12',
+                'jumlah' => 50000,
+                'status_awal' => 'belum_bayar',
+            ])
+            ->assertSessionHas('err');
+
+        $spp = $santri->payments()->where('jenis', Payment::JENIS_SPP)->firstOrFail();
+        $this->assertSame('SPP Bulan Desember 2026', $spp->jenisLabel());
+
+        // Santri upload bukti transfer
+        $this->actingAs($santriUser)
+            ->post(route('santri.payments.bukti', $spp), [
+                'bukti' => UploadedFile::fake()->create('bukti.jpg', 100, 'image/jpeg'),
+            ])
+            ->assertRedirect();
+
+        $spp->refresh();
+        $this->assertSame('menunggu_verifikasi', $spp->status);
+        $this->assertSame('transfer', $spp->metode);
+
+        // Admin tolak bukti dengan alasan
+        $this->actingAs($admin)
+            ->patch(route('admin.payments.reject', $spp), [
+                'catatan' => 'Foto buram, mohon upload ulang.',
+            ])
+            ->assertRedirect();
+
+        $spp->refresh();
+        $this->assertSame('ditolak', $spp->status);
+        $this->assertTrue($spp->canUploadBukti());
+
+        // Santri upload ulang, lalu admin verifikasi lunas
+        $this->actingAs($santriUser)
+            ->post(route('santri.payments.bukti', $spp), [
+                'bukti' => UploadedFile::fake()->create('bukti2.png', 100, 'image/png'),
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.payments.verify', $spp))
+            ->assertRedirect();
+
+        $spp->refresh();
+        $this->assertTrue($spp->isLunas());
+        $this->assertNotNull($spp->nomor_struk);
+    }
+
+    public function test_search_filter_export_csv_and_guru_management(): void
+    {
+        $admin = $this->adminUser();
+        $u1 = User::factory()->create(['role' => 'santri', 'email' => 's1@example.com']);
+        $u2 = User::factory()->create(['role' => 'santri', 'email' => 's2@example.com']);
+
+        Santri::create(['user_id' => $u1->id, 'nama_lengkap' => 'Hasan Tahfidz', 'program' => 'tahfidz', 'status' => 'lanjut']);
+        Santri::create(['user_id' => $u2->id, 'nama_lengkap' => 'Fatimah Iqro', 'program' => 'iqro', 'status' => 'pending']);
+
+        // Filter program + search
+        $this->actingAs($admin)
+            ->get(route('admin.santri.index', ['program' => 'tahfidz', 'q' => 'Hasan']))
+            ->assertOk()
+            ->assertSee('Hasan Tahfidz')
+            ->assertDontSee('Fatimah Iqro');
+
+        // Export CSV
+        $csvRes = $this->actingAs($admin)
+            ->get(route('admin.santri.export', ['program' => 'tahfidz']));
+        $csvRes->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $csvRes->headers->get('Content-Type'));
+        $content = $csvRes->streamedContent();
+        $this->assertStringContainsString('Hasan Tahfidz', $content);
+        $this->assertStringNotContainsString('Fatimah Iqro', $content);
+
+        // Tambah akun guru baru
+        $this->actingAs($admin)
+            ->post(route('admin.guru.store'), [
+                'name' => 'Ustadz Umar',
+                'email' => 'umar@rumta.test',
+                'password' => 'secret1234',
+                'password_confirmation' => 'secret1234',
+            ])
+            ->assertRedirect();
+
+        $guruBaru = User::where('email', 'umar@rumta.test')->firstOrFail();
+        $this->assertSame('admin', $guruBaru->role);
+
+        // Tidak boleh hapus akun sendiri
+        $this->actingAs($admin)
+            ->delete(route('admin.guru.destroy', $admin))
+            ->assertSessionHas('err');
+        $this->assertDatabaseHas('users', ['id' => $admin->id]);
+
+        // Boleh hapus guru lain
+        $this->actingAs($admin)
+            ->delete(route('admin.guru.destroy', $guruBaru))
+            ->assertSessionHas('ok');
+        $this->assertDatabaseMissing('users', ['id' => $guruBaru->id]);
+
+        // Ganti password sendiri
+        $this->actingAs($admin)
+            ->put(route('admin.password.update'), [
+                'current_password' => 'password123',
+                'new_password' => 'newpass1234',
+                'new_password_confirmation' => 'newpass1234',
+            ])
+            ->assertSessionHas('ok');
+
+        $admin->refresh();
+        $this->assertTrue(Hash::check('newpass1234', $admin->password));
+    }
+}

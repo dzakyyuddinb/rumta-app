@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body>
-<header class="nav">
+<header class="nav no-print">
     <div class="container">
         <a class="brand" href="{{ route('home') }}">
             <span class="brand-logo">&#9770;</span>
@@ -16,10 +16,12 @@
         <nav class="nav-links">
             @auth
                 @if(auth()->user()->isAdmin())
-                    <a href="{{ route('admin.santri.index') }}">Dashboard Guru</a>
+                    <a href="{{ route('admin.santri.index') }}" class="{{ request()->routeIs('admin.santri.*') ? 'active' : '' }}">Santri</a>
+                    <a href="{{ route('admin.settings.edit') }}" class="{{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">Pengaturan</a>
+                    <a href="{{ route('admin.guru.index') }}" class="{{ request()->routeIs('admin.guru.*') ? 'active' : '' }}">Kelola Guru</a>
                 @else
-                    <a href="{{ route('santri.dashboard') }}">Dashboard</a>
-                    <a href="{{ route('santri.formulir') }}">Formulir</a>
+                    <a href="{{ route('santri.dashboard') }}" class="{{ request()->routeIs('santri.dashboard') ? 'active' : '' }}">Dashboard</a>
+                    <a href="{{ route('santri.formulir') }}" class="{{ request()->routeIs('santri.formulir*') ? 'active' : '' }}">Formulir</a>
                 @endif
                 <span class="user hide-sm">{{ auth()->user()->name }}</span>
                 <form method="POST" action="{{ route('logout') }}">@csrf
@@ -35,11 +37,12 @@
 
 <main>
     <div class="container">
-        @if(session('ok'))<div class="alert">&#10003; {{ session('ok') }}</div>@endif
+        @if(session('ok'))<div class="alert no-print">&#10003; {{ session('ok') }}</div>@endif
+        @if(session('err'))<div class="alert alert-err no-print">&#9888; {{ session('err') }}</div>@endif
         @yield('content')
     </div>
 </main>
 
-<footer class="footer">&copy; {{ date('Y') }} Yayasan Roudhatul Muta'alimin</footer>
+<footer class="footer no-print">&copy; {{ date('Y') }} Yayasan Roudhatul Muta'alimin</footer>
 </body>
 </html>

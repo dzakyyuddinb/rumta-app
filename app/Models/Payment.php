@@ -6,12 +6,111 @@ use Illuminate\Database\Eloquent\Model;
 
 class Payment extends Model
 {
-    protected $fillable = ['santri_id', 'jumlah', 'status', 'bukti_transfer', 'tanggal_bayar'];
+    public const JENIS_PENDAFTARAN = 'pendaftaran';
 
-    protected $casts = ['tanggal_bayar' => 'datetime'];
+    public const JENIS_SPP = 'spp';
+
+    public const STATUS_LABELS = [
+        'belum_bayar' => 'Belum bayar',
+        'menunggu_verifikasi' => 'Menunggu verifikasi',
+        'lunas' => 'Lunas',
+        'ditolak' => 'Bukti ditolak',
+    ];
+
+    public const METODE_LABELS = [
+        'transfer' => 'Transfer Bank',
+        'tunai' => 'Tunai',
+    ];
+
+    private const BULAN_ID = [
+        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+        5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+        9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+    ];
+
+    protected $fillable = [
+        'santri_id',
+        'jenis',
+        'periode',
+        'nomor_struk',
+        'jumlah',
+        'metode',
+        'status',
+        'bukti_transfer',
+        'catatan',
+        'tanggal_bayar',
+        'diverifikasi_oleh',
+        'diverifikasi_pada',
+    ];
+
+    protected $casts = [
+        'tanggal_bayar' => 'datetime',
+        'diverifikasi_pada' => 'datetime',
+    ];
 
     public function santri()
     {
         return $this->belongsTo(Santri::class);
+    }
+
+    public function verifier()
+    {
+        return $this->belongsTo(User::class, 'diverifikasi_oleh');
+    }
+
+    public function isLunas(): bool
+    {
+        return $this->status === 'lunas';
+    }
+
+    public function canUploadBukti(): bool
+    {
+        return in_array($this->status, ['belum_bayar', 'ditolak'], true);
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? str_replace('_', ' ', $this->status);
+    }
+
+    public function metodeLabel(): string
+    {
+        return self::METODE_LABELS[$this->metode] ?? '-';
+    }
+
+    public function periodeLabel(): string
+    {
+        if (! $this->periode || ! preg_match('/^(\d{4})-(\d{2})$/', $this->periode, $m)) {
+            return $this->periode ?: '-';
+        }
+
+        $bulan = self::BULAN_ID[(int) $m[2]] ?? $m[2];
+
+        return $bulan.' '.$m[1];
+    }
+
+    public function jenisLabel(): string
+    {
+        if ($this->jenis === self::JENIS_SPP) {
+            return 'SPP Bulan '.$this->periodeLabel();
+        }
+
+        return 'Biaya Pendaftaran';
+    }
+
+    public function markAsLunas(int $verifierId, string $metode, ?string $catatan = null): void
+    {
+        $now = now();
+        $nomorStruk = $this->nomor_struk ?: sprintf('RM-%s-%04d', $now->format('Ym'), $this->id);
+
+        $this->update([
+            'status' => 'lunas',
+            'metode' => $metode,
+            'nomor_struk' => $nomorStruk,
+            'tanggal_bayar' => $this->tanggal_bayar ?? $now,
+            'diverifikasi_oleh' => $verifierId,
+            'diverifikasi_pada' => $now,
+            'catatan' => $catatan !== null ? $catatan : $this->catatan,
+        ]);
     }
 }

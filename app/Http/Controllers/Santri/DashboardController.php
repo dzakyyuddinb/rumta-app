@@ -4,15 +4,17 @@ namespace App\Http\Controllers\Santri;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $santri = $request->user()->santri->load('payments');
+        $santri = $request->user()->santri->load(['payments.verifier']);
+        $settings = Setting::allMap();
 
-        return view('santri.dashboard', compact('santri'));
+        return view('santri.dashboard', compact('santri', 'settings'));
     }
 
     public function editForm(Request $request)
@@ -22,26 +24,68 @@ class DashboardController extends Controller
 
     public function updateForm(Request $request)
     {
-        // TODO: tambah field data diri saat daftar kolom sudah final.
-        $data = $request->validate(['nama_lengkap' => ['required', 'string', 'max:255']]);
-        $request->user()->santri->update($data);
+        $data = $request->validate([
+            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'nama_panggilan' => ['nullable', 'string', 'max:100'],
+            'jenis_kelamin' => ['required', 'in:L,P'],
+            'tempat_lahir' => ['required', 'string', 'max:100'],
+            'tanggal_lahir' => ['required', 'date', 'before_or_equal:today'],
+            'pendidikan' => ['nullable', 'string', 'max:100'],
+            'alamat' => ['required', 'string', 'max:1000'],
+            'nama_wali' => ['required', 'string', 'max:255'],
+            'no_wa' => ['required', 'string', 'min:9', 'max:25', 'regex:/^[0-9+\-\s]+$/'],
+            'pekerjaan_wali' => ['nullable', 'string', 'max:100'],
+            'program' => ['required', 'in:iqro,alquran,tahfidz'],
+            'kemampuan_awal' => ['nullable', 'string', 'max:255'],
+        ], [
+            'no_wa.regex' => 'Nomor WhatsApp hanya boleh berisi angka, spasi, tanda + atau -.',
+        ]);
 
-        return redirect()->route('santri.dashboard')->with('ok', 'Data disimpan.');
+        $user = $request->user();
+        $user->santri->update($data);
+
+        if ($user->name !== $data['nama_lengkap']) {
+            $user->update(['name' => $data['nama_lengkap']]);
+        }
+
+        return redirect()->route('santri.dashboard')->with('ok', 'Formulir data santri berhasil disimpan.');
     }
 
     public function uploadBukti(Request $request, Payment $payment)
     {
         $santri = $request->user()->santri;
-        abort_unless($payment->santri_id === $santri->id && $santri->status === 'lanjut', 403);
+        abort_unless(
+            $payment->santri_id === $santri->id
+                && $santri->status === 'lanjut'
+                && $payment->canUploadBukti(),
+            403
+        );
 
         $request->validate(['bukti' => ['required', 'image', 'max:2048']]);
 
         $payment->update([
             'bukti_transfer' => $request->file('bukti')->store('bukti', 'public'),
+            'metode' => 'transfer',
             'status' => 'menunggu_verifikasi',
+            'catatan' => null,
             'tanggal_bayar' => now(),
         ]);
 
-        return back()->with('ok', 'Bukti terkirim, menunggu verifikasi.');
+        return back()->with('ok', 'Bukti transfer terkirim, menunggu verifikasi guru.');
+    }
+
+    public function struk(Request $request, Payment $payment)
+    {
+        $santri = $request->user()->santri;
+        abort_unless($payment->santri_id === $santri->id && $payment->isLunas(), 403);
+
+        $payment->load(['santri.user', 'verifier']);
+        $settings = Setting::allMap();
+
+        return view('payments.struk', [
+            'payment' => $payment,
+            'settings' => $settings,
+            'backUrl' => route('santri.dashboard'),
+        ]);
     }
 }
