@@ -145,11 +145,11 @@ class Santri extends Model
         if ($pesan === null) {
             $wali = $this->nama_wali ?: 'Bapak/Ibu';
             $pesan = match ($this->status) {
-                'trial' => "Assalamu'alaikum {$wali}, dari Yayasan Roudhatul Muta'alimin. Menginformasikan bahwa ananda {$this->nama_lengkap} saat ini dalam masa percobaan belajar"
+                'trial' => "Assalamu'alaikum {$wali}, dari Madrasah Diniyyah Roudhatul Muta'alimin. Menginformasikan bahwa ananda {$this->nama_lengkap} saat ini dalam masa percobaan belajar"
                     .($this->trial_selesai ? ' hingga '.$this->trial_selesai->format('d/m/Y') : '').'.',
-                'lanjut' => "Assalamu'alaikum {$wali}, dari Yayasan Roudhatul Muta'alimin. Alhamdulillah ananda {$this->nama_lengkap} dinyatakan lanjut belajar. Silakan cek dashboard untuk info pembayaran.",
-                'tidak_lanjut' => "Assalamu'alaikum {$wali}, dari Yayasan Roudhatul Muta'alimin terkait kelanjutan belajar ananda {$this->nama_lengkap}. Jazakumullahu khairan.",
-                default => "Assalamu'alaikum {$wali}, dari Yayasan Roudhatul Muta'alimin terkait pendaftaran ananda {$this->nama_lengkap}.",
+                'lanjut' => "Assalamu'alaikum {$wali}, dari Madrasah Diniyyah Roudhatul Muta'alimin. Alhamdulillah ananda {$this->nama_lengkap} dinyatakan lanjut belajar. Silakan cek dashboard untuk info pembayaran.",
+                'tidak_lanjut' => "Assalamu'alaikum {$wali}, dari Madrasah Diniyyah Roudhatul Muta'alimin terkait kelanjutan belajar ananda {$this->nama_lengkap}. Jazakumullahu khairan.",
+                default => "Assalamu'alaikum {$wali}, dari Madrasah Diniyyah Roudhatul Muta'alimin terkait pendaftaran ananda {$this->nama_lengkap}.",
             };
         }
 

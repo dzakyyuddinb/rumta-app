@@ -21,13 +21,35 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
+        $loginAs = $request->input('login_as');
+
         if (! Auth::attempt($cred, $request->boolean('remember'))) {
-            return back()->withErrors(['email' => 'Email atau password salah.'])->onlyInput('email');
+            return back()
+                ->withErrors(['email' => 'Email atau password salah.'])
+                ->onlyInput('email', 'login_as');
+        }
+
+        $user = Auth::user();
+
+        if ($loginAs === 'guru' && ! $user->isAdmin()) {
+            Auth::logout();
+
+            return back()
+                ->withErrors(['email' => 'Akun ini terdaftar sebagai Santri. Silakan masuk melalui tab Santri.'])
+                ->onlyInput('email', 'login_as');
+        }
+
+        if ($loginAs === 'santri' && $user->isAdmin()) {
+            Auth::logout();
+
+            return back()
+                ->withErrors(['email' => 'Akun ini terdaftar sebagai Guru. Silakan masuk melalui tab Guru.'])
+                ->onlyInput('email', 'login_as');
         }
 
         $request->session()->regenerate();
 
-        return redirect()->route(Auth::user()->isAdmin() ? 'admin.santri.index' : 'santri.dashboard');
+        return redirect()->route($user->isAdmin() ? 'admin.santri.index' : 'santri.dashboard');
     }
 
     public function showRegister()

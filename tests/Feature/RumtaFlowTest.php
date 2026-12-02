@@ -85,7 +85,7 @@ class RumtaFlowTest extends TestCase
                 'biaya_spp' => 50000,
                 'bank_nama' => 'BSI',
                 'bank_rekening' => '7123456789',
-                'bank_atas_nama' => "Yayasan Roudhatul Muta'alimin",
+                'bank_atas_nama' => "Madrasah Diniyyah Roudhatul Muta'alimin",
                 'wa_bendahara' => '081111222333',
                 'instruksi_pembayaran' => 'Transfer atau tunai ke guru.',
             ])
@@ -131,9 +131,9 @@ class RumtaFlowTest extends TestCase
             ->get(route('santri.payments.struk', $payment))
             ->assertForbidden();
 
-        // 4. Admin tandai lunas tunai -> terbit nomor struk
+        // 4. Admin tandai lunas tunai tanpa field catatan (sesuai form UI) -> terbit nomor struk
         $this->actingAs($admin)
-            ->patch(route('admin.payments.tunai', $payment), ['catatan' => 'Tunai ke Ust. Ali'])
+            ->patch(route('admin.payments.tunai', $payment))
             ->assertRedirect();
 
         $payment->refresh();
@@ -229,6 +229,16 @@ class RumtaFlowTest extends TestCase
         $spp->refresh();
         $this->assertTrue($spp->isLunas());
         $this->assertNotNull($spp->nomor_struk);
+
+        // Buat SPP langsung lunas tunai tanpa catatan
+        $this->actingAs($admin)
+            ->post(route('admin.santri.spp', $santri), [
+                'periode' => '2027-01',
+                'jumlah' => 50000,
+                'status_awal' => 'lunas_tunai',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('ok');
     }
 
     public function test_search_filter_export_csv_and_guru_management(): void
@@ -292,5 +302,42 @@ class RumtaFlowTest extends TestCase
 
         $admin->refresh();
         $this->assertTrue(Hash::check('newpass1234', $admin->password));
+    }
+
+    public function test_login_tabs_enforce_santri_and_guru_roles(): void
+    {
+        $santriUser = User::factory()->create([
+            'role' => 'santri',
+            'email' => 'santri@example.com',
+            'password' => 'password123',
+        ]);
+        Santri::create(['user_id' => $santriUser->id, 'nama_lengkap' => 'Santri Uji']);
+
+        // Halaman login menampilkan kedua tab
+        $this->get('/login')->assertOk()->assertSee('Santri')->assertSee('Guru');
+
+        // Admin mencoba login di tab Santri -> ditolak
+        $this->post('/login', [
+            'email' => 'admin@rumta.test',
+            'password' => 'password123',
+            'login_as' => 'santri',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Santri mencoba login di tab Guru -> ditolak
+        $this->post('/login', [
+            'email' => 'santri@example.com',
+            'password' => 'password123',
+            'login_as' => 'guru',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Login di tab yang sesuai -> berhasil
+        $this->post('/login', [
+            'email' => 'admin@rumta.test',
+            'password' => 'password123',
+            'login_as' => 'guru',
+        ])->assertRedirect(route('admin.santri.index'));
+        $this->assertAuthenticated();
     }
 }

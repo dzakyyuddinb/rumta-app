@@ -21,9 +21,9 @@ return new class extends Migration
             'biaya_spp' => '0',
             'bank_nama' => '',
             'bank_rekening' => '',
-            'bank_atas_nama' => "Yayasan Roudhatul Muta'alimin",
+            'bank_atas_nama' => "Madrasah Diniyyah Roudhatul Muta'alimin",
             'wa_bendahara' => '',
-            'instruksi_pembayaran' => 'Pembayaran dapat dilakukan melalui transfer ke rekening di atas atau tunai langsung kepada guru di yayasan.',
+            'instruksi_pembayaran' => 'Pembayaran dapat dilakukan melalui transfer ke rekening di atas atau tunai langsung kepada guru di Madrasah Diniyyah.',
         ];
 
         foreach ($defaults as $key => $value) {

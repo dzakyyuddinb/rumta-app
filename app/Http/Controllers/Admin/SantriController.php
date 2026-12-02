@@ -159,7 +159,7 @@ class SantriController extends Controller
         $payment->markAsLunas(
             $request->user()->id,
             'tunai',
-            $data['catatan'] ?: 'Pembayaran tunai diterima guru'
+            ($data['catatan'] ?? null) ?: 'Pembayaran tunai diterima guru'
         );
 
         return back()->with('ok', 'Pembayaran tunai dicatat lunas. Struk '.$payment->nomor_struk.' diterbitkan.');
@@ -197,7 +197,7 @@ class SantriController extends Controller
             $payment->markAsLunas(
                 $request->user()->id,
                 'tunai',
-                $data['catatan'] ?: 'Pembayaran SPP tunai diterima guru'
+                ($data['catatan'] ?? null) ?: 'Pembayaran SPP tunai diterima guru'
             );
 
             return back()->with('ok', 'SPP '.$payment->periodeLabel().' dicatat lunas tunai (Struk '.$payment->nomor_struk.').');
