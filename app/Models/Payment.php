@@ -98,10 +98,37 @@ class Payment extends Model
         return 'Biaya Pendaftaran';
     }
 
+    /**
+     * Buat nomor struk unik format RM-YYYYMM-XXXX dengan 4 huruf kapital berbeda (tanpa I & O).
+     */
+    public static function generateNomorStruk(?\DateTimeInterface $date = null): string
+    {
+        $ym = ($date ?? now())->format('Ym');
+        $letters = str_split('ABCDEFGHJKLMNPQRSTUVWXYZ');
+        $count = count($letters);
+
+        for ($attempt = 0; $attempt < 50; $attempt++) {
+            $pool = $letters;
+            $suffix = '';
+            for ($i = 0; $i < 4; $i++) {
+                $idx = random_int($i, $count - 1);
+                [$pool[$i], $pool[$idx]] = [$pool[$idx], $pool[$i]];
+                $suffix .= $pool[$i];
+            }
+
+            $candidate = sprintf('RM-%s-%s', $ym, $suffix);
+            if (! static::where('nomor_struk', $candidate)->exists()) {
+                return $candidate;
+            }
+        }
+
+        throw new \RuntimeException('Gagal membuat nomor struk unik.');
+    }
+
     public function markAsLunas(int $verifierId, string $metode, ?string $catatan = null): void
     {
         $now = now();
-        $nomorStruk = $this->nomor_struk ?: sprintf('RM-%s-%04d', $now->format('Ym'), $this->id);
+        $nomorStruk = $this->nomor_struk ?: static::generateNomorStruk($now);
 
         $this->update([
             'status' => 'lunas',
@@ -112,5 +139,13 @@ class Payment extends Model
             'diverifikasi_pada' => $now,
             'catatan' => $catatan !== null ? $catatan : $this->catatan,
         ]);
+
+        // Terbitkan NIS otomatis saat pembayaran pendaftaran santri lanjut sudah lunas.
+        if ($this->jenis === self::JENIS_PENDAFTARAN) {
+            $santri = $this->santri;
+            if ($santri && $santri->status === 'lanjut' && blank($santri->nis)) {
+                $santri->issueNis();
+            }
+        }
     }
 }

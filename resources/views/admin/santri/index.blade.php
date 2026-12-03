@@ -50,7 +50,7 @@
 
     <form method="GET" action="{{ route('admin.santri.index') }}" class="toolbar">
         @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
-        <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari nama santri, wali, no. WA, email...">
+        <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari NIS, nama santri, wali, no. WA, email...">
         <div class="toolbar-row">
             <select name="program" onchange="this.form.submit()" style="flex:1">
                 <option value="">Semua Program</option>
@@ -90,6 +90,9 @@
                 </div>
 
                 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+                    @if($s->nis)
+                        <span class="nis-chip">{{ $s->nis }}</span>
+                    @endif
                     <span class="badge b-neutral">{{ $s->programLabel() }}</span>
                     @if(! $s->isProfilLengkap())
                         <span class="badge b-pending">Data belum lengkap</span>
@@ -141,6 +144,9 @@
                 <tr>
                     <td>
                         <strong>{{ $s->nama_lengkap }}</strong>
+                        @if($s->nis)
+                            <span class="nis-chip" style="margin-left:6px">{{ $s->nis }}</span>
+                        @endif
                         @if(! $s->isProfilLengkap())
                             <span class="badge b-pending" style="margin-left:4px;font-size:11px">Belum lengkap</span>
                         @endif

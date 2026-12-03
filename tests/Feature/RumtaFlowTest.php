@@ -135,27 +135,70 @@ class RumtaFlowTest extends TestCase
         $this->assertSame(150000, $payment->jumlah);
         $this->assertSame('belum_bayar', $payment->status);
 
-        // Santri belum boleh buka struk sebelum lunas
+        // Santri belum boleh buka struk atau kartu santri sebelum lunas
+        $this->assertNull($santri->fresh()->nis);
         $this->actingAs($santriUser)
             ->get(route('santri.payments.struk', $payment))
             ->assertForbidden();
+        $this->actingAs($santriUser)
+            ->get(route('santri.kartu'))
+            ->assertForbidden();
 
-        // 4. Admin tandai lunas tunai tanpa field catatan (sesuai form UI) -> terbit nomor struk
+        // 4. Admin tandai lunas tunai tanpa field catatan (sesuai form UI) -> terbit nomor struk & NIS otomatis
         $this->actingAs($admin)
             ->patch(route('admin.payments.tunai', $payment))
             ->assertRedirect();
 
         $payment->refresh();
+        $santri->refresh();
         $this->assertTrue($payment->isLunas());
         $this->assertSame('tunai', $payment->metode);
         $this->assertNotNull($payment->nomor_struk);
+        $this->assertMatchesRegularExpression('/^RM-\d{6}-[A-HJ-NP-Z]{4}$/', $payment->nomor_struk);
+        $suffix = substr($payment->nomor_struk, -4);
+        $this->assertCount(4, array_unique(str_split($suffix)));
+        $this->assertNotNull($santri->nis);
+        $this->assertMatchesRegularExpression('/^\d{8,12}$/', $santri->nis);
+        $this->assertSame(now()->format('Y').'0001', $santri->nis);
+        $this->assertTrue($santri->hasKartuSantri());
 
-        // Santri pemilik & admin bisa lihat struk; santri lain ditolak 403
+        // Santri pemilik & admin bisa lihat kartu santri & struk; santri lain ditolak 403
+        $this->actingAs($santriUser)
+            ->get(route('santri.kartu'))
+            ->assertOk()
+            ->assertSee('KARTU TANDA SANTRI')
+            ->assertSee($santri->nis)
+            ->assertSee('Aisyah Zahra');
+
+        $this->actingAs($admin)
+            ->get(route('admin.santri.kartu', $santri))
+            ->assertOk()
+            ->assertSee($santri->nis);
+
+        $this->actingAs($otherUser)
+            ->get(route('santri.kartu'))
+            ->assertForbidden();
+
+        // Pencarian admin & export CSV mendukung NIS
+        $this->actingAs($admin)
+            ->get(route('admin.santri.index', ['q' => $santri->nis]))
+            ->assertOk()
+            ->assertSee('Aisyah Zahra')
+            ->assertSee($santri->nis);
+
+        $csvWithNis = $this->actingAs($admin)
+            ->get(route('admin.santri.export', ['q' => $santri->nis]))
+            ->streamedContent();
+        $this->assertStringContainsString($santri->nis, $csvWithNis);
+
         $this->actingAs($santriUser)
             ->get(route('santri.payments.struk', $payment))
             ->assertOk()
             ->assertSee('LUNAS')
+            ->assertSee('Bagikan PDF')
+            ->assertSee('Unduh PDF')
             ->assertSee($payment->nomor_struk)
+            ->assertSee($santri->nis)
             ->assertSee('150.000');
 
         $this->actingAs($admin)
@@ -348,5 +391,30 @@ class RumtaFlowTest extends TestCase
             'login_as' => 'guru',
         ])->assertRedirect(route('admin.santri.index'));
         $this->assertAuthenticated();
+    }
+
+    public function test_numeric_nis_expands_from_8_digits_up_to_12_digits(): void
+    {
+        $year = now()->format('Y');
+        $u1 = User::factory()->create(['role' => 'santri']);
+        $u2 = User::factory()->create(['role' => 'santri']);
+        $u3 = User::factory()->create(['role' => 'santri']);
+
+        // Simulasikan santri ke-9.999 (8 digit)
+        Santri::create([
+            'user_id' => $u1->id,
+            'nama_lengkap' => 'Santri 9999',
+            'status' => 'lanjut',
+            'nis' => $year.'9999',
+        ]);
+
+        // Santri berikutnya otomatis menjadi 9 digit (YYYY10000)
+        $s2 = Santri::create(['user_id' => $u2->id, 'nama_lengkap' => 'Santri 10000', 'status' => 'lanjut']);
+        $this->assertSame($year.'10000', $s2->issueNis());
+
+        // Dan santri setelah 9 digit tetap urut naik (YYYY10001), tidak tertukar dengan YYYY9999
+        $s3 = Santri::create(['user_id' => $u3->id, 'nama_lengkap' => 'Santri 10001', 'status' => 'lanjut']);
+        $this->assertSame($year.'10001', $s3->issueNis());
+        $this->assertMatchesRegularExpression('/^\d{8,12}$/', $s3->nis);
     }
 }

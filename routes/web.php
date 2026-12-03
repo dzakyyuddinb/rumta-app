@@ -22,6 +22,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/santri', [AdminSantri::class, 'index'])->name('santri.index');
     Route::get('/santri/export', [AdminSantri::class, 'export'])->name('santri.export');
     Route::get('/santri/{santri}', [AdminSantri::class, 'show'])->name('santri.show');
+    Route::get('/santri/{santri}/kartu', [AdminSantri::class, 'kartu'])->name('santri.kartu');
     Route::patch('/santri/{santri}/status', [AdminSantri::class, 'updateStatus'])->name('santri.status');
     Route::post('/santri/{santri}/spp', [AdminSantri::class, 'storeSpp'])->name('santri.spp');
 
@@ -43,6 +44,7 @@ Route::middleware(['auth', 'role:santri'])->prefix('santri')->name('santri.')->g
     Route::get('/', [SantriDashboard::class, 'index'])->name('dashboard');
     Route::get('/formulir', [SantriDashboard::class, 'editForm'])->name('formulir');
     Route::put('/formulir', [SantriDashboard::class, 'updateForm'])->name('formulir.update');
+    Route::get('/kartu', [SantriDashboard::class, 'kartu'])->name('kartu');
     Route::post('/payments/{payment}/bukti', [SantriDashboard::class, 'uploadBukti'])->name('payments.bukti');
     Route::get('/payments/{payment}/struk', [SantriDashboard::class, 'struk'])->name('payments.struk');
 });

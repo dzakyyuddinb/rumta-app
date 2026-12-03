@@ -88,4 +88,16 @@ class DashboardController extends Controller
             'backUrl' => route('santri.dashboard'),
         ]);
     }
+
+    public function kartu(Request $request)
+    {
+        $santri = $request->user()->santri()->with('user')->firstOrFail();
+        abort_unless($santri->hasKartuSantri(), 403, 'Kartu santri tersedia setelah lulus masa percobaan dan pembayaran pendaftaran lunas.');
+
+        return view('santri.kartu', [
+            'santri' => $santri,
+            'settings' => Setting::allMap(),
+            'backUrl' => route('santri.dashboard'),
+        ]);
+    }
 }

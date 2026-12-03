@@ -591,6 +591,109 @@ tbody tr:hover td{background:var(--em-50)}
   border-top:1px dashed var(--border-strong);font-size:13px;
 }
 
+/* NIS Banner & Kartu Tanda Santri */
+.nis-banner{
+  background:linear-gradient(135deg,var(--em-950) 0%,var(--em-800) 60%,var(--em-700) 100%);
+  color:#fff;
+  border-radius:var(--r-md);
+  padding:18px;
+  margin-bottom:14px;
+  box-shadow:var(--shadow-lg);
+  display:flex;flex-direction:column;gap:14px;
+}
+.nis-banner .nis-label{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#a7f3d0;font-weight:700}
+.nis-banner .nis-value{font-family:'Poppins',monospace;font-size:24px;font-weight:800;letter-spacing:.04em;color:#fff;line-height:1.15;margin-top:2px}
+.nis-chip{
+  display:inline-flex;align-items:center;
+  font-family:'Poppins',monospace;font-size:11.5px;font-weight:700;letter-spacing:.03em;
+  padding:3px 9px;border-radius:6px;
+  background:var(--em-50);color:var(--em-900);border:1px solid var(--em-100);
+}
+
+.idcard-stack{display:grid;gap:18px;max-width:560px;margin:0 auto}
+.idcard{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:18px;
+  overflow:hidden;
+  box-shadow:var(--shadow-lg);
+  print-color-adjust:exact;
+  -webkit-print-color-adjust:exact;
+}
+.idcard-head{
+  background:linear-gradient(135deg,var(--em-950),var(--em-700));
+  color:#fff;
+  padding:16px 18px;
+  border-bottom:3px solid #eab308;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.idcard-brand{display:flex;align-items:center;gap:10px}
+.idcard-brand img{height:44px;width:auto;object-fit:contain;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))}
+.idcard-org{font-size:9.5px;letter-spacing:.08em;font-weight:700;color:#a7f3d0}
+.idcard-title{font-family:'Poppins',sans-serif;font-size:16px;font-weight:700;color:#fff;line-height:1.2}
+.idcard-tag{
+  font-size:10px;font-weight:700;letter-spacing:.08em;
+  background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);
+  padding:4px 10px;border-radius:999px;color:#ecfdf5;white-space:nowrap;
+}
+.idcard-body{padding:18px}
+.idcard-profile{display:flex;gap:14px;align-items:center;margin-bottom:16px;padding-bottom:14px;border-bottom:1px dashed var(--border-strong)}
+.idcard-avatar{
+  width:68px;height:68px;border-radius:14px;flex:none;
+  background:linear-gradient(145deg,var(--em-100),var(--em-50));
+  border:2px solid var(--em-600);
+  color:var(--em-900);
+  font-family:'Poppins',sans-serif;font-size:24px;font-weight:800;
+  display:grid;place-items:center;
+}
+.idcard-status-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.idcard-active{
+  font-size:10px;font-weight:800;letter-spacing:.06em;
+  background:var(--em-100);color:var(--em-800);padding:2px 8px;border-radius:999px;
+}
+.idcard-prog{
+  font-size:10px;font-weight:700;
+  background:var(--surface-2);color:var(--ink-2);padding:2px 8px;border-radius:999px;
+}
+.idcard-name{
+  font-family:'Poppins',sans-serif;font-size:17px;font-weight:700;color:var(--ink);line-height:1.25;
+}
+.idcard-nis-box{
+  display:inline-flex;align-items:center;gap:6px;margin-top:6px;
+  padding:4px 10px;border-radius:8px;
+  background:var(--em-50);border:1px solid var(--em-100);
+  color:var(--em-900);font-family:'Poppins',monospace;font-size:14px;letter-spacing:.04em;
+}
+.idcard-nis-label{font-size:10px;font-weight:700;color:var(--em-700);letter-spacing:.08em}
+
+.idcard-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:10px 14px;margin:0;
+}
+.idcard-grid .full{grid-column:1 / -1}
+.idcard-grid dt{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.idcard-grid dd{margin:2px 0 0;font-size:13px;font-weight:600;color:var(--ink)}
+
+.idcard-foot{
+  background:var(--bg);border-top:1px solid var(--border);
+  padding:12px 18px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.idcard-code{display:flex;flex-direction:column;gap:2px}
+.idcard-code span{font-family:monospace;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--em-900)}
+.idcard-note{font-size:11px;color:var(--muted);text-align:right;line-height:1.35}
+
+.idcard-back-head{
+  background:var(--em-900);color:#ecfdf5;
+  padding:11px 18px;font-size:11px;font-weight:700;letter-spacing:.07em;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+.idcard-back-body{padding:16px 18px}
+.idcard-rules{margin:0;padding-left:18px;font-size:12.5px;color:var(--ink-2);display:grid;gap:6px}
+.idcard-back-foot{
+  display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;
+  margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-strong);font-size:12.5px;
+}
+
 /* Pagination */
 .pagination{display:flex;gap:6px;list-style:none;padding:0;margin:16px 0 0;flex-wrap:wrap;justify-content:center}
 .pagination li span,.pagination li a{
@@ -626,6 +729,7 @@ tbody tr:hover td{background:var(--em-50)}
   .receipt{padding:30px}
   .receipt-meta{grid-template-columns:repeat(3,1fr)}
   .receipt-foot{flex-direction:row;justify-content:space-between;align-items:flex-end}
+  .nis-banner{flex-direction:row;align-items:center;justify-content:space-between;padding:20px 24px}
   .pagination{justify-content:flex-start}
 }
 
@@ -636,4 +740,6 @@ tbody tr:hover td{background:var(--em-50)}
   .receipt{box-shadow:none;border:1px solid #cbd5e1;border-top:5px solid #064e3b;max-width:100%}
   .receipt-meta{grid-template-columns:repeat(3,1fr)}
   .receipt-foot{flex-direction:row;justify-content:space-between}
+  .idcard-stack{max-width:100%;gap:16px}
+  .idcard{box-shadow:none;border:1.5px solid #064e3b;break-inside:avoid;page-break-inside:avoid}
 }

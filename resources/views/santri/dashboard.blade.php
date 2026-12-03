@@ -3,7 +3,8 @@
 @section('content')
 @php
     $st = $santri->status;
-    $steps = ['Mendaftar', 'Review', 'Percobaan', $st === 'tidak_lanjut' ? 'Tidak lanjut' : 'Lanjut'];
+    $hasKartu = $santri->hasKartuSantri();
+    $steps = ['Mendaftar', 'Review', 'Percobaan', $st === 'tidak_lanjut' ? 'Tidak lanjut' : ($hasKartu ? 'Aktif' : 'Lanjut')];
     $level = ['pending' => 2, 'trial' => 3, 'lanjut' => 4, 'tidak_lanjut' => 4][$st];
 @endphp
 
@@ -11,6 +12,25 @@
     <h1>Assalamu'alaikum, {{ $santri->nama_panggilan ?: auth()->user()->name }}</h1>
     <p>Pantau progres pendaftaran, data santri, dan pembayaran Anda.</p>
 </div>
+
+@if($hasKartu)
+<div class="nis-banner">
+    <div>
+        <div class="nis-label">Nomor Identitas Santri (NIS) &middot; Aktif</div>
+        <div class="nis-value" id="dashNis">{{ $santri->nis }}</div>
+        <div class="xs" style="color:#d1fae5;margin-top:4px">
+            Diterbitkan {{ ($santri->nis_diterbitkan_pada ?? $santri->updated_at)->format('d M Y') }} &middot; Program {{ $santri->programLabel() }}
+        </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-outline-light btn-sm" onclick="copyText('dashNis', this)">Salin NIS</button>
+        <a class="btn btn-white btn-sm" href="{{ route('santri.kartu') }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            <span>Kartu Santri</span>
+        </a>
+    </div>
+</div>
+@endif
 
 @if(! $santri->isProfilLengkap())
 <div class="card" style="border-color:var(--amber-bd);background:#fffbeb">
@@ -51,7 +71,11 @@
             </div>
             @break
         @case('lanjut')
-            <div class="callout ok">Alhamdulillah, santri dinyatakan <strong>lanjut belajar</strong>. Silakan cek tagihan dan info pembayaran di bawah.</div>
+            @if($hasKartu)
+                <div class="callout ok">Alhamdulillah, pembayaran pendaftaran telah <strong>lunas</strong>. Anda resmi terdaftar sebagai santri aktif dengan NIS <strong>{{ $santri->nis }}</strong>.</div>
+            @else
+                <div class="callout ok">Alhamdulillah, santri dinyatakan <strong>lanjut belajar</strong>. Selesaikan pembayaran pendaftaran di bawah untuk mendapatkan <strong>NIS &amp; Kartu Santri</strong>.</div>
+            @endif
             @break
         @case('tidak_lanjut')
             <div class="callout danger">Pendaftaran tidak dilanjutkan. Jazakumullahu khairan atas partisipasinya.</div>
@@ -168,6 +192,12 @@
         </div>
     </div>
     <dl class="kv">
+        @if($santri->nis)
+        <div class="kv-item">
+            <dt>Nomor Identitas Santri (NIS)</dt>
+            <dd><span class="nis-chip">{{ $santri->nis }}</span></dd>
+        </div>
+        @endif
         <div class="kv-item">
             <dt>Nama Lengkap</dt>
             <dd>{{ $santri->nama_lengkap }}@if($santri->nama_panggilan) <span class="muted">({{ $santri->nama_panggilan }})</span>@endif</dd>
@@ -196,8 +226,8 @@
 </div>
 
 <script>
-function copyRek(btn) {
-    const text = document.getElementById('rekNumber')?.innerText?.trim();
+function copyText(id, btn) {
+    const text = document.getElementById(id)?.innerText?.trim();
     if (!text) return;
     navigator.clipboard?.writeText(text).then(() => {
         const orig = btn.innerText;
@@ -205,5 +235,6 @@ function copyRek(btn) {
         setTimeout(() => btn.innerText = orig, 1800);
     });
 }
+function copyRek(btn) { copyText('rekNumber', btn); }
 </script>
 @endsection

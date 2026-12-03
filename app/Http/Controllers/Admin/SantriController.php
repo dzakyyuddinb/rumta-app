@@ -46,7 +46,7 @@ class SantriController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
 
             fputcsv($out, [
-                'No', 'Nama Lengkap', 'Nama Panggilan', 'Jenis Kelamin',
+                'No', 'NIS', 'Nama Lengkap', 'Nama Panggilan', 'Jenis Kelamin',
                 'Tempat Lahir', 'Tanggal Lahir', 'Umur', 'Pendidikan', 'Alamat',
                 'Nama Wali', 'No. WhatsApp', 'Pekerjaan Wali',
                 'Program', 'Kemampuan Awal', 'Email Akun',
@@ -58,6 +58,7 @@ class SantriController extends Controller
                 $daftarPay = $s->payments->firstWhere('jenis', Payment::JENIS_PENDAFTARAN);
                 fputcsv($out, array_map([$this, 'safeCsv'], [
                     $i + 1,
+                    $s->nis ?: '-',
                     $s->nama_lengkap,
                     $s->nama_panggilan ?: '-',
                     $s->jenisKelaminLabel(),
@@ -116,12 +117,16 @@ class SantriController extends Controller
         $santri->update($data + ['direview_oleh' => $request->user()->id]);
 
         // Santri yang dinyatakan lanjut otomatis dibuatkan tagihan pendaftaran sekali saja.
-        if ($data['status'] === 'lanjut' && $santri->payments()->where('jenis', Payment::JENIS_PENDAFTARAN)->doesntExist()) {
-            Payment::create([
-                'santri_id' => $santri->id,
-                'jenis' => Payment::JENIS_PENDAFTARAN,
-                'jumlah' => (int) Setting::getValue('biaya_pendaftaran', config('rumta.biaya_pendaftaran', 0)),
-            ]);
+        if ($data['status'] === 'lanjut') {
+            if ($santri->payments()->where('jenis', Payment::JENIS_PENDAFTARAN)->doesntExist()) {
+                Payment::create([
+                    'santri_id' => $santri->id,
+                    'jenis' => Payment::JENIS_PENDAFTARAN,
+                    'jumlah' => (int) Setting::getValue('biaya_pendaftaran', config('rumta.biaya_pendaftaran', 0)),
+                ]);
+            } elseif ($santri->isPendaftaranLunas() && blank($santri->nis)) {
+                $santri->issueNis();
+            }
         }
 
         return back()->with('ok', 'Status santri berhasil diperbarui.');
@@ -131,9 +136,16 @@ class SantriController extends Controller
     {
         abort_if($payment->isLunas(), 400, 'Pembayaran sudah lunas.');
 
+        $hadNis = filled($payment->santri?->nis);
         $payment->markAsLunas($request->user()->id, 'transfer');
+        $santri = $payment->santri()->first();
 
-        return back()->with('ok', 'Pembayaran transfer diverifikasi lunas. Struk '.$payment->nomor_struk.' diterbitkan.');
+        $msg = 'Pembayaran transfer diverifikasi lunas. Struk '.$payment->nomor_struk.' diterbitkan.';
+        if (! $hadNis && $santri && filled($santri->nis)) {
+            $msg .= ' NIS santri diterbitkan: '.$santri->nis.'.';
+        }
+
+        return back()->with('ok', $msg);
     }
 
     public function rejectPayment(Request $request, Payment $payment)
@@ -161,13 +173,20 @@ class SantriController extends Controller
             'catatan' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $hadNis = filled($payment->santri?->nis);
         $payment->markAsLunas(
             $request->user()->id,
             'tunai',
             ($data['catatan'] ?? null) ?: 'Pembayaran tunai diterima guru'
         );
+        $santri = $payment->santri()->first();
 
-        return back()->with('ok', 'Pembayaran tunai dicatat lunas. Struk '.$payment->nomor_struk.' diterbitkan.');
+        $msg = 'Pembayaran tunai dicatat lunas. Struk '.$payment->nomor_struk.' diterbitkan.';
+        if (! $hadNis && $santri && filled($santri->nis)) {
+            $msg .= ' NIS santri diterbitkan: '.$santri->nis.'.';
+        }
+
+        return back()->with('ok', $msg);
     }
 
     public function storeSpp(Request $request, Santri $santri)
@@ -225,6 +244,19 @@ class SantriController extends Controller
         ]);
     }
 
+    public function kartu(Santri $santri)
+    {
+        abort_unless($santri->hasKartuSantri(), 404);
+
+        $santri->load('user');
+
+        return view('santri.kartu', [
+            'santri' => $santri,
+            'settings' => Setting::allMap(),
+            'backUrl' => route('admin.santri.show', $santri),
+        ]);
+    }
+
     private function filteredQuery(Request $request): Builder
     {
         return Santri::query()
@@ -233,7 +265,8 @@ class SantriController extends Controller
             ->when($request->filled('q'), function (Builder $q) use ($request) {
                 $term = '%'.trim((string) $request->input('q')).'%';
                 $q->where(function (Builder $sub) use ($term) {
-                    $sub->where('nama_lengkap', 'like', $term)
+                    $sub->where('nis', 'like', $term)
+                        ->orWhere('nama_lengkap', 'like', $term)
                         ->orWhere('nama_panggilan', 'like', $term)
                         ->orWhere('nama_wali', 'like', $term)
                         ->orWhere('no_wa', 'like', $term)

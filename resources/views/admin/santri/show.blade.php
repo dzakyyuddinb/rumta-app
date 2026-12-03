@@ -13,6 +13,9 @@
                         {{ $santri->programLabel() }}
                         @if($santri->nama_panggilan) &middot; Panggilan: {{ $santri->nama_panggilan }}@endif
                     </div>
+                    @if($santri->nis)
+                        <div style="margin-top:6px"><span class="nis-chip">NIS: {{ $santri->nis }}</span></div>
+                    @endif
                 </div>
                 <span class="badge b-{{ $santri->status }}">{{ $santri->statusLabel() }}</span>
             </div>
@@ -21,16 +24,30 @@
                 <div class="callout" style="margin:0 0 14px">Formulir data diri santri ini belum diisi lengkap oleh pendaftar.</div>
             @endif
 
-            @if($santri->waLink())
-                <div style="margin-bottom:16px">
-                    <a class="btn btn-wa btn-block" target="_blank" rel="noopener" href="{{ $santri->waLink() }}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                        <span>Hubungi Wali via WhatsApp</span>
-                    </a>
+            @if($santri->waLink() || $santri->hasKartuSantri())
+                <div style="display:grid;gap:8px;margin-bottom:16px">
+                    @if($santri->hasKartuSantri())
+                        <a class="btn btn-soft btn-block" href="{{ route('admin.santri.kartu', $santri) }}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                            <span>Lihat / Cetak Kartu Santri</span>
+                        </a>
+                    @endif
+                    @if($santri->waLink())
+                        <a class="btn btn-wa btn-block" target="_blank" rel="noopener" href="{{ $santri->waLink() }}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                            <span>Hubungi Wali via WhatsApp</span>
+                        </a>
+                    @endif
                 </div>
             @endif
 
             <dl class="kv">
+                @if($santri->nis)
+                <div class="kv-item">
+                    <dt>Nomor Identitas Santri (NIS)</dt>
+                    <dd>{{ $santri->nis }}</dd>
+                </div>
+                @endif
                 <div class="kv-item">
                     <dt>Email Akun</dt>
                     <dd>{{ $santri->user->email }}</dd>

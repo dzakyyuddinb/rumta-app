@@ -40,6 +40,9 @@
             @else
                 <a href="{{ route('santri.dashboard') }}" class="{{ request()->routeIs('santri.dashboard') ? 'active' : '' }}">Dashboard</a>
                 <a href="{{ route('santri.formulir') }}" class="{{ request()->routeIs('santri.formulir*') ? 'active' : '' }}">Formulir</a>
+                @if(auth()->user()->santri?->hasKartuSantri())
+                    <a href="{{ route('santri.kartu') }}" class="{{ request()->routeIs('santri.kartu') ? 'active' : '' }}">Kartu Santri</a>
+                @endif
             @endif
         </nav>
         @endauth
@@ -110,6 +113,12 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
             <span>Formulir</span>
         </a>
+        @if(auth()->user()->santri?->hasKartuSantri())
+        <a href="{{ route('santri.kartu') }}" class="{{ request()->routeIs('santri.kartu') ? 'active' : '' }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            <span>Kartu</span>
+        </a>
+        @endif
     @endif
 </nav>
 @endauth
