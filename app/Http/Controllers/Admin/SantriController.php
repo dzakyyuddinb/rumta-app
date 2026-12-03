@@ -15,7 +15,7 @@ class SantriController extends Controller
     public function index(Request $request)
     {
         $santris = $this->filteredQuery($request)
-            ->with(['user', 'payments'])
+            ->with(['user', 'payments:id,santri_id,jenis,status'])
             ->latest()
             ->paginate(20)
             ->withQueryString();
@@ -35,7 +35,7 @@ class SantriController extends Controller
     public function export(Request $request)
     {
         $santris = $this->filteredQuery($request)
-            ->with(['user', 'payments'])
+            ->with(['user', 'payments:id,santri_id,jenis,status'])
             ->latest()
             ->get();
 
@@ -90,7 +90,16 @@ class SantriController extends Controller
 
     public function show(Santri $santri)
     {
-        $santri->load(['user', 'reviewer', 'payments.verifier']);
+        $santri->load([
+            'user',
+            'reviewer',
+            'payments' => fn ($q) => $q->select([
+                'id', 'santri_id', 'jenis', 'periode', 'nomor_struk', 'jumlah',
+                'metode', 'status', 'bukti_transfer', 'bukti_mime', 'catatan',
+                'tanggal_bayar', 'diverifikasi_oleh', 'diverifikasi_pada',
+                'created_at', 'updated_at',
+            ])->with('verifier'),
+        ]);
         $defaultSpp = (int) Setting::getValue('biaya_spp', 0);
 
         return view('admin.santri.show', compact('santri', 'defaultSpp'));
@@ -233,9 +242,7 @@ class SantriController extends Controller
 
     public function showBukti(Payment $payment)
     {
-        abort_unless($payment->bukti_transfer && Storage::disk('public')->exists($payment->bukti_transfer), 404);
-
-        return Storage::disk('public')->response($payment->bukti_transfer);
+        return $payment->buktiResponse();
     }
 
     public function struk(Payment $payment)

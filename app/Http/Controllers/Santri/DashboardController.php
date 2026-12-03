@@ -12,7 +12,14 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $santri = $request->user()->santri->load(['payments.verifier']);
+        $santri = $request->user()->santri->load([
+            'payments' => fn ($q) => $q->select([
+                'id', 'santri_id', 'jenis', 'periode', 'nomor_struk', 'jumlah',
+                'metode', 'status', 'bukti_transfer', 'bukti_mime', 'catatan',
+                'tanggal_bayar', 'diverifikasi_oleh', 'diverifikasi_pada',
+                'created_at', 'updated_at',
+            ])->with('verifier'),
+        ]);
         $settings = Setting::allMap();
 
         return view('santri.dashboard', compact('santri', 'settings'));
@@ -64,8 +71,13 @@ class DashboardController extends Controller
 
         $request->validate(['bukti' => ['required', 'image', 'max:2048']]);
 
+        $file = $request->file('bukti');
+        $mime = $file->getMimeType() ?: 'image/jpeg';
+
         $payment->update([
-            'bukti_transfer' => $request->file('bukti')->store('bukti', 'public'),
+            'bukti_transfer' => 'db:'.$file->hashName(),
+            'bukti_mime' => $mime,
+            'bukti_data' => base64_encode($file->get()),
             'metode' => 'transfer',
             'status' => 'menunggu_verifikasi',
             'catatan' => null,
@@ -79,9 +91,8 @@ class DashboardController extends Controller
     {
         $santri = $request->user()->santri;
         abort_unless($santri && $payment->santri_id === $santri->id, 403);
-        abort_unless($payment->bukti_transfer && Storage::disk('public')->exists($payment->bukti_transfer), 404);
 
-        return Storage::disk('public')->response($payment->bukti_transfer);
+        return $payment->buktiResponse();
     }
 
     public function struk(Request $request, Payment $payment)

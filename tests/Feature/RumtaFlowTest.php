@@ -248,25 +248,31 @@ class RumtaFlowTest extends TestCase
         $spp = $santri->payments()->where('jenis', Payment::JENIS_SPP)->firstOrFail();
         $this->assertSame('SPP Bulan Desember 2026', $spp->jenisLabel());
 
+        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+
         // Santri upload bukti transfer
         $this->actingAs($santriUser)
             ->post(route('santri.payments.bukti', $spp), [
-                'bukti' => UploadedFile::fake()->create('bukti.jpg', 100, 'image/jpeg'),
+                'bukti' => UploadedFile::fake()->createWithContent('bukti.png', $tinyPng),
             ])
             ->assertRedirect();
 
         $spp->refresh();
         $this->assertSame('menunggu_verifikasi', $spp->status);
         $this->assertSame('transfer', $spp->metode);
+        $this->assertNotEmpty($spp->bukti_data);
+        $this->assertNotEmpty($spp->bukti_mime);
 
-        // Santri pemilik & admin dapat membuka bukti transfer (tidak 403); santri lain ditolak 403
+        // Santri pemilik & admin dapat membuka bukti transfer dari DB (tidak 403/404 meski disk ephemeral); santri lain ditolak 403
         $this->actingAs($santriUser)
             ->get(route('santri.payments.bukti.show', $spp))
-            ->assertOk();
+            ->assertOk()
+            ->assertHeader('Content-Type', $spp->bukti_mime);
 
         $this->actingAs($admin)
             ->get(route('admin.payments.bukti.show', $spp))
-            ->assertOk();
+            ->assertOk()
+            ->assertHeader('Content-Type', $spp->bukti_mime);
 
         $otherSantriUser = User::factory()->create(['role' => 'santri']);
         Santri::create(['user_id' => $otherSantriUser->id, 'nama_lengkap' => 'Santri Lain']);
@@ -288,7 +294,7 @@ class RumtaFlowTest extends TestCase
         // Santri upload ulang, lalu admin verifikasi lunas
         $this->actingAs($santriUser)
             ->post(route('santri.payments.bukti', $spp), [
-                'bukti' => UploadedFile::fake()->create('bukti2.png', 100, 'image/png'),
+                'bukti' => UploadedFile::fake()->createWithContent('bukti2.png', $tinyPng),
             ])
             ->assertRedirect();
 

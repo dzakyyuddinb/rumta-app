@@ -37,10 +37,16 @@ class Payment extends Model
         'metode',
         'status',
         'bukti_transfer',
+        'bukti_mime',
+        'bukti_data',
         'catatan',
         'tanggal_bayar',
         'diverifikasi_oleh',
         'diverifikasi_pada',
+    ];
+
+    protected $hidden = [
+        'bukti_data',
     ];
 
     protected $casts = [
@@ -66,6 +72,35 @@ class Payment extends Model
     public function canUploadBukti(): bool
     {
         return in_array($this->status, ['belum_bayar', 'ditolak'], true);
+    }
+
+    public function hasBukti(): bool
+    {
+        return filled($this->bukti_transfer) || filled($this->bukti_data);
+    }
+
+    public function buktiResponse()
+    {
+        if (filled($this->bukti_data)) {
+            $binary = base64_decode($this->bukti_data, true);
+            abort_if($binary === false, 404);
+
+            return response($binary, 200, [
+                'Content-Type' => $this->bukti_mime ?: 'image/jpeg',
+                'Content-Disposition' => 'inline',
+                'Cache-Control' => 'private, max-age=3600',
+            ]);
+        }
+
+        if (
+            filled($this->bukti_transfer)
+            && ! str_starts_with($this->bukti_transfer, 'db:')
+            && \Illuminate\Support\Facades\Storage::disk('public')->exists($this->bukti_transfer)
+        ) {
+            return \Illuminate\Support\Facades\Storage::disk('public')->response($this->bukti_transfer);
+        }
+
+        abort(404, 'File bukti transfer tidak ditemukan.');
     }
 
     public function statusLabel(): string
