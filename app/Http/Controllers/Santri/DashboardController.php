@@ -35,7 +35,7 @@ class DashboardController extends Controller
             'nama_wali' => ['required', 'string', 'max:255'],
             'no_wa' => ['required', 'string', 'min:9', 'max:25', 'regex:/^[0-9+\-\s]+$/'],
             'pekerjaan_wali' => ['nullable', 'string', 'max:100'],
-            'program' => ['required', 'in:iqro,alquran,tahfidz'],
+            'program' => ['required', 'in:iqro,alquran,diniyyah'],
             'kemampuan_awal' => ['nullable', 'string', 'max:255'],
         ], [
             'no_wa.regex' => 'Nomor WhatsApp hanya boleh berisi angka, spasi, tanda + atau -.',

@@ -104,8 +104,13 @@ class SantriController extends Controller
             'trial_selesai' => ['nullable', 'date', 'after_or_equal:trial_mulai'],
         ]);
 
-        if ($data['status'] === 'trial' && empty($data['trial_mulai'])) {
-            $data['trial_mulai'] = today()->toDateString();
+        if ($data['status'] === 'trial') {
+            if (empty($data['trial_mulai'])) {
+                $data['trial_mulai'] = today()->toDateString();
+            }
+            if (empty($data['trial_selesai'])) {
+                $data['trial_selesai'] = \Illuminate\Support\Carbon::parse($data['trial_mulai'])->addMonth()->toDateString();
+            }
         }
 
         $santri->update($data + ['direview_oleh' => $request->user()->id]);

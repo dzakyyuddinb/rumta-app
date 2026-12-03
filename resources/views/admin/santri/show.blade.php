@@ -190,7 +190,7 @@
             <div class="field">
                 <label>Status Pendaftaran</label>
                 <select name="status" id="statusSelect">
-                    @foreach(['pending' => 'Pending (Menunggu review)', 'trial' => 'Masa percobaan (1-2 bulan)', 'lanjut' => 'Lanjut (Wajib bayar)', 'tidak_lanjut' => 'Tidak lanjut'] as $v => $l)
+                    @foreach(['pending' => 'Pending (Menunggu review)', 'trial' => 'Masa percobaan (1 bulan)', 'lanjut' => 'Lanjut (Wajib bayar)', 'tidak_lanjut' => 'Tidak lanjut'] as $v => $l)
                         <option value="{{ $v }}" @selected($santri->status === $v)>{{ $l }}</option>
                     @endforeach
                 </select>
@@ -198,10 +198,7 @@
 
             <div class="field">
                 <label>Atur Cepat Masa Percobaan</label>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                    <button type="button" class="btn btn-soft btn-sm" onclick="setTrial(1)">+ 1 Bulan</button>
-                    <button type="button" class="btn btn-soft btn-sm" onclick="setTrial(2)">+ 2 Bulan</button>
-                </div>
+                <button type="button" class="btn btn-soft btn-sm btn-block" onclick="setTrial(1)">Mulai Hari Ini (+ 1 Bulan)</button>
             </div>
 
             <div class="grid grid-2">

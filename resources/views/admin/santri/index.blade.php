@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-head">
     <h1>Dashboard Guru</h1>
-    <p>Review pendaftar, pantau masa percobaan 1&ndash;2 bulan, dan kelola pembayaran.</p>
+    <p>Review pendaftar, pantau masa percobaan 1 bulan, dan kelola pembayaran.</p>
 </div>
 
 <div class="grid grid-4" style="margin-bottom:16px">

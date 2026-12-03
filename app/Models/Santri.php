@@ -7,9 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 class Santri extends Model
 {
     public const PROGRAMS = [
-        'iqro' => 'Iqro',
+        'iqro' => "Iqro'",
         'alquran' => "Al-Qur'an",
-        'tahfidz' => 'Tahfidz',
+        'diniyyah' => 'Diniyyah',
     ];
 
     public const STATUS_LABELS = [

@@ -21,8 +21,17 @@ class RumtaFlowTest extends TestCase
         return User::where('email', 'admin@rumta.test')->firstOrFail();
     }
 
-    public function test_santri_can_register_and_complete_profile_with_tahfidz(): void
+    public function test_santri_can_register_and_complete_profile_with_diniyyah(): void
     {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee("Program Iqro'", false)
+            ->assertSee("Program Al-Qur'an", false)
+            ->assertSee('Program Diniyyah')
+            ->assertSee('Masa Percobaan 1 Bulan')
+            ->assertDontSee('Kapasitas 50')
+            ->assertDontSee('Pilih program sesuai kemampuan awal ananda');
+
         $res = $this->post('/register', [
             'name' => 'Ahmad Fauzan',
             'email' => 'fauzan@example.com',
@@ -46,7 +55,7 @@ class RumtaFlowTest extends TestCase
             'nama_wali' => 'Budi Hakim',
             'no_wa' => '081234567890',
             'pekerjaan_wali' => 'Wiraswasta',
-            'program' => 'tahfidz',
+            'program' => 'diniyyah',
             'kemampuan_awal' => 'Juz 30',
         ]);
 
@@ -54,7 +63,7 @@ class RumtaFlowTest extends TestCase
 
         $santri->refresh();
         $this->assertTrue($santri->isProfilLengkap());
-        $this->assertSame('tahfidz', $santri->program);
+        $this->assertSame('diniyyah', $santri->program);
         $this->assertSame('6281234567890', $santri->waNumber());
         $this->assertSame('Ahmad Fauzan Hakim', $santri->user->name);
     }
@@ -247,23 +256,23 @@ class RumtaFlowTest extends TestCase
         $u1 = User::factory()->create(['role' => 'santri', 'email' => 's1@example.com']);
         $u2 = User::factory()->create(['role' => 'santri', 'email' => 's2@example.com']);
 
-        Santri::create(['user_id' => $u1->id, 'nama_lengkap' => 'Hasan Tahfidz', 'program' => 'tahfidz', 'status' => 'lanjut']);
+        Santri::create(['user_id' => $u1->id, 'nama_lengkap' => 'Hasan Diniyyah', 'program' => 'diniyyah', 'status' => 'lanjut']);
         Santri::create(['user_id' => $u2->id, 'nama_lengkap' => 'Fatimah Iqro', 'program' => 'iqro', 'status' => 'pending']);
 
         // Filter program + search
         $this->actingAs($admin)
-            ->get(route('admin.santri.index', ['program' => 'tahfidz', 'q' => 'Hasan']))
+            ->get(route('admin.santri.index', ['program' => 'diniyyah', 'q' => 'Hasan']))
             ->assertOk()
-            ->assertSee('Hasan Tahfidz')
+            ->assertSee('Hasan Diniyyah')
             ->assertDontSee('Fatimah Iqro');
 
         // Export CSV
         $csvRes = $this->actingAs($admin)
-            ->get(route('admin.santri.export', ['program' => 'tahfidz']));
+            ->get(route('admin.santri.export', ['program' => 'diniyyah']));
         $csvRes->assertOk();
         $this->assertStringContainsString('text/csv', (string) $csvRes->headers->get('Content-Type'));
         $content = $csvRes->streamedContent();
-        $this->assertStringContainsString('Hasan Tahfidz', $content);
+        $this->assertStringContainsString('Hasan Diniyyah', $content);
         $this->assertStringNotContainsString('Fatimah Iqro', $content);
 
         // Tambah akun guru baru
