@@ -154,7 +154,7 @@
                 <div class="callout info" style="margin-top:8px">
                     Bukti transfer diterima pada {{ $p->tanggal_bayar?->format('d M Y, H:i') }}. Menunggu verifikasi guru.
                     @if($p->bukti_transfer)
-                        <div style="margin-top:6px"><a target="_blank" href="{{ asset('storage/'.$p->bukti_transfer) }}" style="font-weight:600">Lihat bukti terkirim &rarr;</a></div>
+                        <div style="margin-top:6px"><a target="_blank" href="{{ route('santri.payments.bukti.show', $p) }}" style="font-weight:600">Lihat bukti terkirim &rarr;</a></div>
                     @endif
                 </div>
             @elseif($p->isLunas())

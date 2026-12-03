@@ -11,7 +11,7 @@
             <img src="{{ asset($logoFile) }}?v={{ filemtime(public_path($logoFile)) }}" alt="Logo Roudhatul Muta'alimin">
         @endif
         <h1>Daftar Akun Santri</h1>
-        <p>Buat akun untuk memulai pendaftaran santri baru.</p>
+        <p>Buat akun menggunakan nomor HP / WhatsApp aktif untuk memulai pendaftaran.</p>
     </div>
 
     <div class="card">
@@ -22,9 +22,10 @@
                 @error('name')<div class="err">{{ $message }}</div>@enderror
             </div>
             <div class="field">
-                <label>Email Aktif <span class="req">*</span></label>
-                <input type="email" name="email" value="{{ old('email') }}" placeholder="contoh@email.com" required autocomplete="email">
-                @error('email')<div class="err">{{ $message }}</div>@enderror
+                <label>Nomor HP / WhatsApp <span class="req">*</span></label>
+                <input type="tel" inputmode="tel" name="phone" value="{{ old('phone') }}" placeholder="Contoh: 081234567890" required autocomplete="tel">
+                @error('phone')<div class="err">{{ $message }}</div>@enderror
+                <small class="hint">Nomor HP ini digunakan untuk login ke akun santri.</small>
             </div>
             <div class="field">
                 <label>Password <span class="req">*</span></label>

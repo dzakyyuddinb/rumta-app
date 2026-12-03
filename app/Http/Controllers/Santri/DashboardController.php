@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class DashboardController extends Controller
 {
@@ -72,6 +73,15 @@ class DashboardController extends Controller
         ]);
 
         return back()->with('ok', 'Bukti transfer terkirim, menunggu verifikasi guru.');
+    }
+
+    public function showBukti(Request $request, Payment $payment)
+    {
+        $santri = $request->user()->santri;
+        abort_unless($santri && $payment->santri_id === $santri->id, 403);
+        abort_unless($payment->bukti_transfer && Storage::disk('public')->exists($payment->bukti_transfer), 404);
+
+        return Storage::disk('public')->response($payment->bukti_transfer);
     }
 
     public function struk(Request $request, Payment $payment)

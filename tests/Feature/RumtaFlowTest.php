@@ -18,7 +18,7 @@ class RumtaFlowTest extends TestCase
 
     private function adminUser(): User
     {
-        return User::where('email', 'admin@rumta.test')->firstOrFail();
+        return User::where('phone', '081200000001')->firstOrFail();
     }
 
     public function test_santri_can_register_and_complete_profile_with_diniyyah(): void
@@ -34,14 +34,17 @@ class RumtaFlowTest extends TestCase
 
         $res = $this->post('/register', [
             'name' => 'Ahmad Fauzan',
-            'email' => 'fauzan@example.com',
+            'phone' => '+62 812-3456-7890',
             'password' => 'password123',
             'password_confirmation' => 'password123',
         ]);
 
         $res->assertRedirect(route('santri.formulir'));
 
-        $santri = Santri::firstOrFail();
+        $santri = Santri::with('user')->firstOrFail();
+        $this->assertSame('081234567890', $santri->user->phone);
+        $this->assertNull($santri->user->email);
+        $this->assertSame('081234567890', $santri->no_wa);
         $this->assertFalse($santri->isProfilLengkap());
 
         $update = $this->put(route('santri.formulir.update'), [
@@ -256,6 +259,21 @@ class RumtaFlowTest extends TestCase
         $this->assertSame('menunggu_verifikasi', $spp->status);
         $this->assertSame('transfer', $spp->metode);
 
+        // Santri pemilik & admin dapat membuka bukti transfer (tidak 403); santri lain ditolak 403
+        $this->actingAs($santriUser)
+            ->get(route('santri.payments.bukti.show', $spp))
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get(route('admin.payments.bukti.show', $spp))
+            ->assertOk();
+
+        $otherSantriUser = User::factory()->create(['role' => 'santri']);
+        Santri::create(['user_id' => $otherSantriUser->id, 'nama_lengkap' => 'Santri Lain']);
+        $this->actingAs($otherSantriUser)
+            ->get(route('santri.payments.bukti.show', $spp))
+            ->assertForbidden();
+
         // Admin tolak bukti dengan alasan
         $this->actingAs($admin)
             ->patch(route('admin.payments.reject', $spp), [
@@ -296,8 +314,8 @@ class RumtaFlowTest extends TestCase
     public function test_search_filter_export_csv_and_guru_management(): void
     {
         $admin = $this->adminUser();
-        $u1 = User::factory()->create(['role' => 'santri', 'email' => 's1@example.com']);
-        $u2 = User::factory()->create(['role' => 'santri', 'email' => 's2@example.com']);
+        $u1 = User::factory()->create(['role' => 'santri', 'phone' => '081311112222']);
+        $u2 = User::factory()->create(['role' => 'santri', 'phone' => '081333334444']);
 
         Santri::create(['user_id' => $u1->id, 'nama_lengkap' => 'Hasan Diniyyah', 'program' => 'diniyyah', 'status' => 'lanjut']);
         Santri::create(['user_id' => $u2->id, 'nama_lengkap' => 'Fatimah Iqro', 'program' => 'iqro', 'status' => 'pending']);
@@ -316,19 +334,20 @@ class RumtaFlowTest extends TestCase
         $this->assertStringContainsString('text/csv', (string) $csvRes->headers->get('Content-Type'));
         $content = $csvRes->streamedContent();
         $this->assertStringContainsString('Hasan Diniyyah', $content);
+        $this->assertStringContainsString('081311112222', $content);
         $this->assertStringNotContainsString('Fatimah Iqro', $content);
 
-        // Tambah akun guru baru
+        // Tambah akun guru baru dengan Nomor HP
         $this->actingAs($admin)
             ->post(route('admin.guru.store'), [
                 'name' => 'Ustadz Umar',
-                'email' => 'umar@rumta.test',
+                'phone' => '+62 813-5555-6666',
                 'password' => 'secret1234',
                 'password_confirmation' => 'secret1234',
             ])
             ->assertRedirect();
 
-        $guruBaru = User::where('email', 'umar@rumta.test')->firstOrFail();
+        $guruBaru = User::where('phone', '081355556666')->firstOrFail();
         $this->assertSame('admin', $guruBaru->role);
 
         // Tidak boleh hapus akun sendiri
@@ -360,33 +379,33 @@ class RumtaFlowTest extends TestCase
     {
         $santriUser = User::factory()->create([
             'role' => 'santri',
-            'email' => 'santri@example.com',
+            'phone' => '081299990000',
             'password' => 'password123',
         ]);
         Santri::create(['user_id' => $santriUser->id, 'nama_lengkap' => 'Santri Uji']);
 
-        // Halaman login menampilkan kedua tab
-        $this->get('/login')->assertOk()->assertSee('Santri')->assertSee('Guru');
+        // Halaman login menampilkan kedua tab & pakai Nomor HP (tanpa email)
+        $this->get('/login')->assertOk()->assertSee('Santri')->assertSee('Guru')->assertSee('Nomor HP')->assertDontSee('Alamat Email');
 
         // Admin mencoba login di tab Santri -> ditolak
         $this->post('/login', [
-            'email' => 'admin@rumta.test',
+            'phone' => '081200000001',
             'password' => 'password123',
             'login_as' => 'santri',
-        ])->assertSessionHasErrors('email');
+        ])->assertSessionHasErrors('phone');
         $this->assertGuest();
 
         // Santri mencoba login di tab Guru -> ditolak
         $this->post('/login', [
-            'email' => 'santri@example.com',
+            'phone' => '081299990000',
             'password' => 'password123',
             'login_as' => 'guru',
-        ])->assertSessionHasErrors('email');
+        ])->assertSessionHasErrors('phone');
         $this->assertGuest();
 
-        // Login di tab yang sesuai -> berhasil
+        // Login di tab yang sesuai (termasuk format +62) -> berhasil
         $this->post('/login', [
-            'email' => 'admin@rumta.test',
+            'phone' => '+62 812-0000-0001',
             'password' => 'password123',
             'login_as' => 'guru',
         ])->assertRedirect(route('admin.santri.index'));

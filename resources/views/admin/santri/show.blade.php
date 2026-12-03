@@ -49,8 +49,8 @@
                 </div>
                 @endif
                 <div class="kv-item">
-                    <dt>Email Akun</dt>
-                    <dd>{{ $santri->user->email }}</dd>
+                    <dt>No. HP Akun</dt>
+                    <dd>{{ $santri->user->phone }}</dd>
                 </div>
                 <div class="kv-item">
                     <dt>Jenis Kelamin</dt>
@@ -131,7 +131,7 @@
                         @if($p->metode) Metode: {{ $p->metodeLabel() }} &middot; @endif
                         @if($p->nomor_struk) Struk: <strong style="color:var(--ink)">{{ $p->nomor_struk }}</strong> &middot; @endif
                         @if($p->bukti_transfer)
-                            <a target="_blank" href="{{ asset('storage/'.$p->bukti_transfer) }}" style="font-weight:600">Lihat bukti transfer &rarr;</a>
+                            <a target="_blank" href="{{ route('admin.payments.bukti.show', $p) }}" style="font-weight:600">Lihat bukti transfer &rarr;</a>
                         @endif
                     </div>
 

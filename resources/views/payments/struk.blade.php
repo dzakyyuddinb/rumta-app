@@ -54,7 +54,7 @@
         <div class="kv-item"><dt>Nama Santri</dt><dd>{{ $payment->santri->nama_lengkap }}</dd></div>
         <div class="kv-item"><dt>Program</dt><dd>{{ $payment->santri->programLabel() }}</dd></div>
         <div class="kv-item"><dt>Orang Tua / Wali</dt><dd>{{ $payment->santri->nama_wali ?: '-' }}</dd></div>
-        <div class="kv-item"><dt>Email Akun</dt><dd>{{ $payment->santri->user->email }}</dd></div>
+        <div class="kv-item"><dt>No. HP / WA</dt><dd>{{ $payment->santri->no_wa ?: $payment->santri->user->phone }}</dd></div>
     </dl>
 
     <h3 class="section-title" style="margin-top:20px">Rincian Pembayaran</h3>

@@ -18,10 +18,17 @@ class GuruController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge([
+            'phone' => User::normalizePhone((string) $request->input('phone', '')),
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['required', 'digits_between:9,15', 'unique:users,phone'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'phone.digits_between' => 'Masukkan nomor HP yang valid (9–15 digit angka).',
+            'phone.unique' => 'Nomor HP ini sudah digunakan akun lain.',
         ]);
 
         User::create($data + ['role' => 'admin']);

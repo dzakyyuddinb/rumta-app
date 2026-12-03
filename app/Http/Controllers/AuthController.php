@@ -16,17 +16,24 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
+        $request->merge([
+            'phone' => User::normalizePhone((string) $request->input('phone', '')),
+        ]);
+
         $cred = $request->validate([
-            'email' => ['required', 'email'],
+            'phone' => ['required', 'digits_between:9,15'],
             'password' => ['required'],
+        ], [
+            'phone.required' => 'Nomor HP wajib diisi.',
+            'phone.digits_between' => 'Masukkan nomor HP yang valid (9–15 digit angka).',
         ]);
 
         $loginAs = $request->input('login_as');
 
         if (! Auth::attempt($cred, $request->boolean('remember'))) {
             return back()
-                ->withErrors(['email' => 'Email atau password salah.'])
-                ->onlyInput('email', 'login_as');
+                ->withErrors(['phone' => 'Nomor HP atau password salah.'])
+                ->onlyInput('phone', 'login_as');
         }
 
         $user = Auth::user();
@@ -35,16 +42,16 @@ class AuthController extends Controller
             Auth::logout();
 
             return back()
-                ->withErrors(['email' => 'Akun ini terdaftar sebagai Santri. Silakan masuk melalui tab Santri.'])
-                ->onlyInput('email', 'login_as');
+                ->withErrors(['phone' => 'Akun ini terdaftar sebagai Santri. Silakan masuk melalui tab Santri.'])
+                ->onlyInput('phone', 'login_as');
         }
 
         if ($loginAs === 'santri' && $user->isAdmin()) {
             Auth::logout();
 
             return back()
-                ->withErrors(['email' => 'Akun ini terdaftar sebagai Guru. Silakan masuk melalui tab Guru.'])
-                ->onlyInput('email', 'login_as');
+                ->withErrors(['phone' => 'Akun ini terdaftar sebagai Guru. Silakan masuk melalui tab Guru.'])
+                ->onlyInput('phone', 'login_as');
         }
 
         $request->session()->regenerate();
@@ -59,14 +66,26 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        $request->merge([
+            'phone' => User::normalizePhone((string) $request->input('phone', '')),
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email'],
+            'phone' => ['required', 'digits_between:9,15', 'unique:users,phone'],
             'password' => ['required', 'min:8', 'confirmed'],
+        ], [
+            'phone.required' => 'Nomor HP wajib diisi.',
+            'phone.digits_between' => 'Masukkan nomor HP yang valid (9–15 digit angka).',
+            'phone.unique' => 'Nomor HP ini sudah terdaftar. Silakan masuk menggunakan akun Anda.',
         ]);
 
         $user = User::create($data + ['role' => 'santri']);
-        Santri::create(['user_id' => $user->id, 'nama_lengkap' => $data['name']]);
+        Santri::create([
+            'user_id' => $user->id,
+            'nama_lengkap' => $data['name'],
+            'no_wa' => $data['phone'],
+        ]);
 
         Auth::login($user);
 

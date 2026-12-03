@@ -50,7 +50,7 @@
 
     <form method="GET" action="{{ route('admin.santri.index') }}" class="toolbar">
         @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
-        <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari NIS, nama santri, wali, no. WA, email...">
+        <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari NIS, nama santri, wali, no. HP / WA...">
         <div class="toolbar-row">
             <select name="program" onchange="this.form.submit()" style="flex:1">
                 <option value="">Semua Program</option>
@@ -84,7 +84,7 @@
                 <div class="santri-card-top">
                     <div style="min-width:0">
                         <strong style="font-size:15px;color:var(--ink)">{{ $s->nama_lengkap }}</strong>
-                        <div class="xs muted">{{ $s->user->email }}</div>
+                        <div class="xs muted">{{ $s->user->phone }}</div>
                     </div>
                     <span class="badge b-{{ $s->status }}">{{ $s->statusLabel() }}</span>
                 </div>
@@ -150,7 +150,7 @@
                         @if(! $s->isProfilLengkap())
                             <span class="badge b-pending" style="margin-left:4px;font-size:11px">Belum lengkap</span>
                         @endif
-                        <div class="xs muted">{{ $s->user->email }}</div>
+                        <div class="xs muted">{{ $s->user->phone }}</div>
                     </td>
                     <td><span class="badge b-neutral">{{ $s->programLabel() }}</span></td>
                     <td>

@@ -16,7 +16,7 @@
         @endif
         <h1>Selamat Datang</h1>
         <p id="loginSubtitle">
-            {{ $activeTab === 'guru' ? 'Masuk menggunakan akun guru / pengajar Madrasah Diniyyah.' : "Masuk menggunakan akun santri / orang tua." }}
+            {{ $activeTab === 'guru' ? 'Masuk menggunakan nomor HP akun guru / pengajar.' : 'Masuk menggunakan nomor HP akun santri / orang tua.' }}
         </p>
     </div>
 
@@ -41,11 +41,11 @@
         <form method="POST" action="{{ route('login') }}">@csrf
             <input type="hidden" name="login_as" id="loginAs" value="{{ $activeTab }}">
             <div class="field">
-                <label>Alamat Email</label>
-                <input type="email" id="loginEmail" name="email" value="{{ old('email') }}"
-                    placeholder="{{ $activeTab === 'guru' ? 'guru@rumta.test' : 'santri@email.com' }}"
-                    required autofocus autocomplete="email">
-                @error('email')<div class="err">{{ $message }}</div>@enderror
+                <label>Nomor HP</label>
+                <input type="tel" inputmode="tel" id="loginPhone" name="phone" value="{{ old('phone') }}"
+                    placeholder="Contoh: 081234567890"
+                    required autofocus autocomplete="tel">
+                @error('phone')<div class="err">{{ $message }}</div>@enderror
             </div>
             <div class="field">
                 <label>Password</label>
@@ -77,9 +77,8 @@ function switchLoginTab(role) {
     document.getElementById('tabSantri').setAttribute('aria-selected', String(!isGuru));
     document.getElementById('tabGuru').setAttribute('aria-selected', String(isGuru));
     document.getElementById('loginSubtitle').textContent = isGuru
-        ? 'Masuk menggunakan akun guru / pengajar Madrasah Diniyyah.'
-        : 'Masuk menggunakan akun santri / orang tua.';
-    document.getElementById('loginEmail').placeholder = isGuru ? 'guru@rumta.test' : 'santri@email.com';
+        ? 'Masuk menggunakan nomor HP akun guru / pengajar.'
+        : 'Masuk menggunakan nomor HP akun santri / orang tua.';
     document.getElementById('loginBtn').textContent = isGuru ? 'Masuk sebagai Guru' : 'Masuk sebagai Santri';
     document.getElementById('santriRegisterNote').style.display = isGuru ? 'none' : '';
     document.getElementById('guruLoginNote').style.display = isGuru ? '' : 'none';

@@ -11,7 +11,7 @@ class DatabaseSeeder extends Seeder
     {
         // Akun guru/admin awal. GANTI password setelah login pertama.
         User::updateOrCreate(
-            ['email' => 'admin@rumta.test'],
+            ['phone' => '081200000001'],
             ['name' => 'Admin Guru', 'password' => 'password123', 'role' => 'admin']
         );
     }

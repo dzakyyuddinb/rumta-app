@@ -20,10 +20,26 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'phone',
         'email',
         'password',
         'role',
     ];
+
+    /**
+     * Normalisasi nomor HP Indonesia menjadi format lokal angka (08...).
+     */
+    public static function normalizePhone(string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', trim($phone)) ?? '';
+        if (str_starts_with($digits, '62')) {
+            $digits = '0'.substr($digits, 2);
+        } elseif (str_starts_with($digits, '8')) {
+            $digits = '0'.$digits;
+        }
+
+        return $digits;
+    }
 
     public function isAdmin(): bool
     {

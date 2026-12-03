@@ -20,7 +20,7 @@
                                 <span class="badge b-lanjut" style="font-size:11px">Anda</span>
                             @endif
                         </div>
-                        <div class="xs muted" style="overflow:hidden;text-overflow:ellipsis">{{ $g->email }}</div>
+                        <div class="xs muted" style="overflow:hidden;text-overflow:ellipsis">{{ $g->phone }}</div>
                     </div>
                     @if($g->id !== auth()->id())
                         <form method="POST" action="{{ route('admin.guru.destroy', $g) }}">@csrf @method('DELETE')
@@ -63,9 +63,9 @@
                 @error('name')<div class="err">{{ $message }}</div>@enderror
             </div>
             <div class="field">
-                <label>Email Login <span class="req">*</span></label>
-                <input type="email" name="email" value="{{ old('email') }}" required placeholder="guru@rumta.test">
-                @error('email')<div class="err">{{ $message }}</div>@enderror
+                <label>Nomor HP Login <span class="req">*</span></label>
+                <input type="tel" inputmode="tel" name="phone" value="{{ old('phone') }}" required placeholder="Contoh: 081234567890">
+                @error('phone')<div class="err">{{ $message }}</div>@enderror
             </div>
             <div class="field">
                 <label>Password (min. 8 karakter) <span class="req">*</span></label>

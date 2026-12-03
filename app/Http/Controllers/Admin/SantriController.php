@@ -8,6 +8,7 @@ use App\Models\Santri;
 use App\Models\Setting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class SantriController extends Controller
 {
@@ -49,7 +50,7 @@ class SantriController extends Controller
                 'No', 'NIS', 'Nama Lengkap', 'Nama Panggilan', 'Jenis Kelamin',
                 'Tempat Lahir', 'Tanggal Lahir', 'Umur', 'Pendidikan', 'Alamat',
                 'Nama Wali', 'No. WhatsApp', 'Pekerjaan Wali',
-                'Program', 'Kemampuan Awal', 'Email Akun',
+                'Program', 'Kemampuan Awal', 'No. HP Akun',
                 'Status', 'Mulai Percobaan', 'Selesai Percobaan',
                 'Status Bayar Pendaftaran', 'Tanggal Daftar',
             ]);
@@ -72,7 +73,7 @@ class SantriController extends Controller
                     $s->pekerjaan_wali ?: '-',
                     $s->programLabel(),
                     $s->kemampuan_awal ?: '-',
-                    $s->user?->email ?? '-',
+                    $s->user?->phone ?? '-',
                     $s->statusLabel(),
                     $s->trial_mulai?->format('Y-m-d') ?? '-',
                     $s->trial_selesai?->format('Y-m-d') ?? '-',
@@ -230,6 +231,13 @@ class SantriController extends Controller
         return back()->with('ok', 'Tagihan SPP '.$payment->periodeLabel().' berhasil dibuat.');
     }
 
+    public function showBukti(Payment $payment)
+    {
+        abort_unless($payment->bukti_transfer && Storage::disk('public')->exists($payment->bukti_transfer), 404);
+
+        return Storage::disk('public')->response($payment->bukti_transfer);
+    }
+
     public function struk(Payment $payment)
     {
         abort_unless($payment->isLunas(), 404);
@@ -270,7 +278,7 @@ class SantriController extends Controller
                         ->orWhere('nama_panggilan', 'like', $term)
                         ->orWhere('nama_wali', 'like', $term)
                         ->orWhere('no_wa', 'like', $term)
-                        ->orWhereHas('user', fn (Builder $u) => $u->where('email', 'like', $term));
+                        ->orWhereHas('user', fn (Builder $u) => $u->where('phone', 'like', $term));
                 });
             });
     }

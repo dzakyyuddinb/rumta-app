@@ -343,7 +343,7 @@ label{
   color:var(--ink-2);margin-bottom:6px;
 }
 .field{margin-bottom:15px}
-input[type=text],input[type=email],input[type=password],input[type=date],
+input[type=text],input[type=email],input[type=tel],input[type=password],input[type=date],
 input[type=file],input[type=number],input[type=month],input[type=search],
 select,textarea{
   width:100%;
