@@ -18,6 +18,7 @@ class SettingController extends Controller
     public function update(Request $request)
     {
         $data = $request->validate([
+            'pendaftaran_dibuka' => ['nullable', 'in:0,1'],
             'biaya_pendaftaran' => ['required', 'integer', 'min:0', 'max:100000000'],
             'biaya_spp' => ['required', 'integer', 'min:0', 'max:100000000'],
             'bank_nama' => ['nullable', 'string', 'max:100'],
@@ -27,8 +28,25 @@ class SettingController extends Controller
             'instruksi_pembayaran' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        if (! array_key_exists('pendaftaran_dibuka', $data) || $data['pendaftaran_dibuka'] === null) {
+            unset($data['pendaftaran_dibuka']);
+        }
+
         Setting::setMany($data);
 
-        return back()->with('ok', 'Pengaturan biaya & pembayaran berhasil disimpan.');
+        return back()->with('ok', 'Pengaturan berhasil disimpan.');
+    }
+
+    public function togglePendaftaran()
+    {
+        $next = Setting::isPendaftaranDibuka() ? '0' : '1';
+        Setting::setMany(['pendaftaran_dibuka' => $next]);
+
+        return back()->with(
+            'ok',
+            $next === '1'
+                ? 'Pendaftaran santri baru berhasil DIBUKA.'
+                : 'Pendaftaran santri baru berhasil DITUTUP.'
+        );
     }
 }

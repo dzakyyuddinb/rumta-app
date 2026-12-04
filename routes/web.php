@@ -34,6 +34,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::get('/pengaturan', [AdminSetting::class, 'edit'])->name('settings.edit');
     Route::put('/pengaturan', [AdminSetting::class, 'update'])->name('settings.update');
+    Route::patch('/pengaturan/pendaftaran', [AdminSetting::class, 'togglePendaftaran'])->name('settings.toggle-pendaftaran');
 
     Route::get('/guru', [AdminGuru::class, 'index'])->name('guru.index');
     Route::post('/guru', [AdminGuru::class, 'store'])->name('guru.store');

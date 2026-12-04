@@ -1,9 +1,20 @@
 @extends('layouts.app')
 @section('title','Dashboard Guru')
 @section('content')
-<div class="page-head">
-    <h1>Dashboard Guru</h1>
-    <p>Review pendaftar, pantau masa percobaan 1 bulan, dan kelola pembayaran.</p>
+@php $pendaftaranDibuka = \App\Models\Setting::isPendaftaranDibuka(); @endphp
+<div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+    <div>
+        <h1>Dashboard Guru</h1>
+        <p>Review pendaftar, pantau masa percobaan 1 bulan, dan kelola pembayaran.</p>
+    </div>
+    <form method="POST" action="{{ route('admin.settings.toggle-pendaftaran') }}" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">@csrf @method('PATCH')
+        <span class="badge {{ $pendaftaranDibuka ? 'b-lanjut' : 'b-ditolak' }}">
+            Pendaftaran: {{ $pendaftaranDibuka ? 'Dibuka' : 'Ditutup' }}
+        </span>
+        <button type="submit" class="btn btn-sm {{ $pendaftaranDibuka ? 'btn-danger' : '' }}">
+            {{ $pendaftaranDibuka ? 'Tutup Pendaftaran' : 'Buka Pendaftaran' }}
+        </button>
+    </form>
 </div>
 
 <div class="grid grid-4" style="margin-bottom:16px">

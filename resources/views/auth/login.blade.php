@@ -60,9 +60,11 @@
         </form>
     </div>
 
+    @if(\App\Models\Setting::isPendaftaranDibuka())
     <p class="muted small" id="santriRegisterNote" style="text-align:center;{{ $activeTab === 'guru' ? 'display:none' : '' }}">
         Belum punya akun santri? <a href="{{ route('register') }}" style="font-weight:600">Daftar Sekarang</a>
     </p>
+    @endif
     <p class="muted xs" id="guruLoginNote" style="text-align:center;{{ $activeTab === 'guru' ? '' : 'display:none' }}">
         Akun guru dikelola oleh admin Madrasah Diniyyah Roudhatul Muta'alimin.
     </p>
@@ -80,7 +82,8 @@ function switchLoginTab(role) {
         ? 'Masuk menggunakan nomor HP akun guru / pengajar.'
         : 'Masuk menggunakan nomor HP akun santri / orang tua.';
     document.getElementById('loginBtn').textContent = isGuru ? 'Masuk sebagai Guru' : 'Masuk sebagai Santri';
-    document.getElementById('santriRegisterNote').style.display = isGuru ? 'none' : '';
+    const regNote = document.getElementById('santriRegisterNote');
+    if (regNote) regNote.style.display = isGuru ? 'none' : '';
     document.getElementById('guruLoginNote').style.display = isGuru ? '' : 'none';
 }
 </script>

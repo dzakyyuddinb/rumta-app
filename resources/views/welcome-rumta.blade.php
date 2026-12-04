@@ -1,28 +1,30 @@
 @extends('layouts.app')
 @section('title', 'Pendaftaran Santri Baru')
 @section('content')
+    @php $pendaftaranDibuka = \App\Models\Setting::isPendaftaranDibuka(); @endphp
     <section class="hero">
         <div class="hero-inner">
-            <div class="hero-pill">Pendaftaran Santri Baru Dibuka</div>
+            @if ($pendaftaranDibuka)
+                <div class="hero-pill">Pendaftaran Santri Baru Dibuka</div>
+            @endif
             <div class="ayat">&#1576;&#1616;&#1587;&#1618;&#1605;&#1616; &#1575;&#1604;&#1604;&#1617;&#1614;&#1607;&#1616;
                 &#1575;&#1604;&#1585;&#1617;&#1614;&#1581;&#1618;&#1605;&#1614;&#1606;&#1616;
                 &#1575;&#1604;&#1585;&#1617;&#1614;&#1581;&#1616;&#1610;&#1605;&#1616;</div>
             <h1>Belajar Al-Qur'an, Iqro' &amp; Diniyyah Bersama Roudhatul Muta'alimin</h1>
-            <p>Daftarkan putra-putri Anda secara online dengan mudah. Tersedia masa percobaan belajar 1 bulan sebelum
-                pembayaran.</p>
+            <p>Daftarkan putra-putri Anda secara online dengan mudah. Tersedia masa percobaan belajar 1 bulan.</p>
             <div class="hero-actions">
                 @auth
                     <a class="btn btn-white"
                         href="{{ auth()->user()->isAdmin() ? route('admin.santri.index') : route('santri.dashboard') }}">Buka
                         Dashboard</a>
                 @else
-                    <a class="btn btn-white" href="{{ route('register') }}">Daftar Santri Baru</a>
-                    <a class="btn btn-outline-light" href="{{ route('login') }}">Sudah Punya Akun</a>
+                    @if ($pendaftaranDibuka)
+                        <a class="btn btn-white" href="{{ route('register') }}">Daftar Santri Baru</a>
+                        <a class="btn btn-outline-light" href="{{ route('login') }}">Sudah Punya Akun</a>
+                    @else
+                        <a class="btn btn-white" href="{{ route('login') }}">Masuk ke Akun</a>
+                    @endif
                 @endauth
-            </div>
-            <div class="hero-meta">
-                <span>Jadwal Sore</span>
-                <span>Masa Percobaan 1 Bulan</span>
             </div>
         </div>
     </section>

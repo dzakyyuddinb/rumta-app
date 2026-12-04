@@ -28,7 +28,9 @@ class RumtaFlowTest extends TestCase
             ->assertSee("Program Iqro'", false)
             ->assertSee("Program Al-Qur'an", false)
             ->assertSee('Program Diniyyah')
-            ->assertSee('Masa Percobaan 1 Bulan')
+            ->assertSee('Pendaftaran Santri Baru Dibuka')
+            ->assertDontSee('Jadwal Sore')
+            ->assertDontSee('Masa Percobaan 1 Bulan')
             ->assertDontSee('Kapasitas 50')
             ->assertDontSee('Pilih program sesuai kemampuan awal ananda');
 
@@ -441,5 +443,54 @@ class RumtaFlowTest extends TestCase
         $s3 = Santri::create(['user_id' => $u3->id, 'nama_lengkap' => 'Santri 10001', 'status' => 'lanjut']);
         $this->assertSame($year.'10001', $s3->issueNis());
         $this->assertMatchesRegularExpression('/^\d{8,12}$/', $s3->nis);
+    }
+
+    public function test_admin_can_toggle_pendaftaran_open_and_closed(): void
+    {
+        $admin = $this->adminUser();
+
+        // Default: pendaftaran dibuka
+        $this->assertTrue(Setting::isPendaftaranDibuka());
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Pendaftaran Santri Baru Dibuka')
+            ->assertSee('Daftar Santri Baru');
+
+        // Admin tutup pendaftaran via tombol toggle
+        $this->actingAs($admin)
+            ->patch(route('admin.settings.toggle-pendaftaran'))
+            ->assertRedirect()
+            ->assertSessionHas('ok');
+
+        $this->assertFalse(Setting::isPendaftaranDibuka());
+
+        // Logout agar cek tampilan publik (guest)
+        auth()->logout();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('Pendaftaran Santri Baru Dibuka')
+            ->assertDontSee('Daftar Santri Baru');
+
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee('Pendaftaran Sedang Ditutup');
+
+        $this->post('/register', [
+            'name' => 'Calon Ditolak',
+            'phone' => '081988887777',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertRedirect(route('register'))->assertSessionHas('err');
+
+        $this->assertDatabaseMissing('users', ['phone' => '081988887777']);
+
+        // Admin buka kembali pendaftaran
+        $this->actingAs($admin)
+            ->patch(route('admin.settings.toggle-pendaftaran'))
+            ->assertRedirect()
+            ->assertSessionHas('ok');
+
+        $this->assertTrue(Setting::isPendaftaranDibuka());
     }
 }

@@ -61,7 +61,9 @@
                 </form>
             @else
                 <a href="{{ route('login') }}" class="btn btn-neutral btn-sm">Masuk</a>
-                <a href="{{ route('register') }}" class="btn btn-sm">Daftar</a>
+                @if(\App\Models\Setting::isPendaftaranDibuka())
+                    <a href="{{ route('register') }}" class="btn btn-sm">Daftar</a>
+                @endif
             @endauth
         </div>
     </div>

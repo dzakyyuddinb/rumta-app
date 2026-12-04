@@ -8,6 +8,27 @@
 
 <form method="POST" action="{{ route('admin.settings.update') }}" style="max-width:720px">@csrf @method('PUT')
     <div class="card">
+        <h3 class="section-title">Status Pendaftaran Santri Baru</h3>
+        @php $isOpen = old('pendaftaran_dibuka', $settings['pendaftaran_dibuka'] ?? '1') === '1'; @endphp
+        <div class="choice-grid">
+            <label class="choice">
+                <input type="radio" name="pendaftaran_dibuka" value="1" @checked($isOpen)>
+                <span class="choice-box">
+                    <span>Dibuka</span>
+                    <small>Tampilkan info &amp; tombol daftar</small>
+                </span>
+            </label>
+            <label class="choice">
+                <input type="radio" name="pendaftaran_dibuka" value="0" @checked(! $isOpen)>
+                <span class="choice-box">
+                    <span>Ditutup</span>
+                    <small>Sembunyikan pendaftaran baru</small>
+                </span>
+            </label>
+        </div>
+    </div>
+
+    <div class="card">
         <h3 class="section-title">Nominal Biaya (Rupiah)</h3>
         <div class="grid grid-2">
             <div class="field">

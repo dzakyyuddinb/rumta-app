@@ -35,4 +35,13 @@ class Setting extends Model
             );
         }
     }
+
+    public static function isPendaftaranDibuka(): bool
+    {
+        try {
+            return static::getValue('pendaftaran_dibuka', '1') === '1';
+        } catch (\Throwable) {
+            return true;
+        }
+    }
 }

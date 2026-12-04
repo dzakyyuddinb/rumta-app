@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Santri;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -61,11 +62,18 @@ class AuthController extends Controller
 
     public function showRegister()
     {
-        return view('auth.register');
+        return view('auth.register', [
+            'pendaftaranDibuka' => Setting::isPendaftaranDibuka(),
+        ]);
     }
 
     public function register(Request $request)
     {
+        if (! Setting::isPendaftaranDibuka()) {
+            return redirect()->route('register')
+                ->with('err', 'Maaf, pendaftaran santri baru sedang ditutup.');
+        }
+
         $request->merge([
             'phone' => User::normalizePhone((string) $request->input('phone', '')),
         ]);

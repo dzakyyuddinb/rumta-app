@@ -15,6 +15,17 @@
     </div>
 
     <div class="card">
+        @if(! ($pendaftaranDibuka ?? \App\Models\Setting::isPendaftaranDibuka()))
+            <div style="text-align:center;padding:8px 4px">
+                <span class="badge b-ditolak" style="margin-bottom:10px">Pendaftaran Ditutup</span>
+                <h2 style="margin-bottom:6px">Pendaftaran Sedang Ditutup</h2>
+                <p class="muted small" style="margin-bottom:18px">Saat ini pendaftaran santri baru sedang tidak dibuka. Silakan hubungi pengurus Madrasah Diniyyah Roudhatul Muta'alimin untuk informasi gelombang berikutnya.</p>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                    <a href="{{ route('login') }}" class="btn btn-block">Masuk ke Akun</a>
+                    <a href="{{ route('home') }}" class="btn btn-neutral btn-block">Kembali ke Beranda</a>
+                </div>
+            </div>
+        @else
         <form method="POST" action="{{ route('register') }}">@csrf
             <div class="field">
                 <label>Nama Lengkap Santri <span class="req">*</span></label>
@@ -38,6 +49,7 @@
             </div>
             <button class="btn btn-block">Daftar &amp; Lanjut Isi Formulir</button>
         </form>
+        @endif
     </div>
 
     <p class="muted small" style="text-align:center">
